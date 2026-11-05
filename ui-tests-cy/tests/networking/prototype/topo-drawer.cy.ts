@@ -1,12 +1,13 @@
 import {
   expectPrototypeDrawerText,
   openPrototypeDrawer,
+  prototypeDescribe,
   prototypeDrawer,
   selectPrototypeDrawerTab,
   visitPrototypeTopology,
-} from '../../views/topology';
+} from '../../../views/topology';
 
-describe('OCPNETUI-138: Network topology resource details drawer', () => {
+prototypeDescribe('OCPNETUI-138: Network topology resource details drawer', () => {
   beforeEach(() => {
     visitPrototypeTopology();
     openPrototypeDrawer('br-ex');
