@@ -6,6 +6,8 @@ import {
   Button,
   Content,
   ContentVariants,
+  Label,
+  LabelColor,
   PageSection,
   Title,
 } from '@patternfly/react-core';
@@ -26,16 +28,32 @@ const TopologyPage: FC = () => {
 
   return (
     <>
-      <DocumentTitle>{t('Topology')}</DocumentTitle>
+      <DocumentTitle>{t('Network configuration')}</DocumentTitle>
       <div className="networking-topology__layout">
         <div className="networking-topology__sticky-header">
           <PageSection className="networking-topology__header" hasBodyWrapper={false}>
-            <Title headingLevel="h1">{t('Topology')}</Title>
-            <Content component={ContentVariants.p}>
+            <Title headingLevel="h1">{t('Network configuration')}</Title>
+            <Content className="pf-v6-u-mb-0" component={ContentVariants.p}>
               {t(
                 'Visualize, scale, and manage your cluster topology. Right-click the canvas for additional actions.',
               )}
             </Content>
+            <Alert
+              isInline
+              title={
+                <>
+                  {t('Network configuration')}
+                  <Label className="pf-v6-u-ml-sm" color={LabelColor.orange}>
+                    {t('Tech Preview')}
+                  </Label>
+                </>
+              }
+              variant="info"
+            >
+              {t(
+                'This view is a tech preview feature. Behavior, APIs, and support may change in future releases. Not recommended for production-critical workflows.',
+              )}
+            </Alert>
             {!nmstateAvailable && (
               <Alert
                 className="pf-v6-u-mt-md"
@@ -60,6 +78,7 @@ const TopologyPage: FC = () => {
         >
           <TopologyContextProvider
             activeNamespace={activeNamespace}
+            nmstateAvailable={nmstateAvailable}
             resources={resources}
             resourcesLoaded={loaded}
           >

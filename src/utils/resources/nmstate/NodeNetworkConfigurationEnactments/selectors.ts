@@ -1,5 +1,11 @@
-import { NodeNetworkConfigurationInterface, V1beta1NodeNetworkState, } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { findInterfaceByName, getNNSInterfaces, } from '@utils/resources/nmstate/NodeNetworkStates/selectors';
+import {
+  NodeNetworkConfigurationInterface,
+  V1beta1NodeNetworkState,
+} from '@kubevirt-ui-ext/kubevirt-api/nmstate';
+import {
+  findInterfaceByName,
+  getNNSInterfaces,
+} from '@utils/resources/nmstate/NodeNetworkStates/selectors';
 import { isEmpty } from '@utils/utils/helpers';
 
 import { NodeNetworkConfigurationEnactmentKind } from './types';
