@@ -125,7 +125,7 @@ const TopologyToolbar: FC<TopologyToolbarProps> = ({
   };
 
   return (
-    <Toolbar id="networking-topology-toolbar">
+    <Toolbar className="pf-v6-u-m-sm pf-v6-u-pb-0" id="networking-topology-toolbar">
       <ToolbarContent>
         <ToolbarItem>
           <Select

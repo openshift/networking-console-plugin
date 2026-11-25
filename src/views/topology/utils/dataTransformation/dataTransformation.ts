@@ -196,15 +196,12 @@ export const findExistingEdge = (
   edges: EdgeModel[],
   sourceId: string,
   targetId: string,
-): EdgeModel | undefined => {
-  console.log('**** edges: ', edges);
-
-  return edges?.find(
+): EdgeModel | undefined =>
+  edges?.find(
     (e) =>
       (e.data.sourceId === sourceId && e.data.targetId === targetId) ||
       (e.data.sourceId === targetId && e.data.targetId === sourceId),
   );
-};
 
 const isNetworkNode = (node: NodeModel): boolean =>
   [
@@ -260,6 +257,12 @@ const getScopeKey = (node: NodeModel, scope: TopologyViewTypes): string | undefi
       return node.data?.namespace || 'Cluster-scoped';
     case TopologyViewTypes.network:
       return getNetworkGroup(node);
+    case TopologyViewTypes.node:
+      // For interface nodes, data.parent is the parent node name
+      if (node.data?.parent) return node.data.parent;
+      // For group nodes representing nodes, use the id
+      if (node.group) return node.id;
+      return undefined;
     default:
       return node.id;
   }
@@ -329,15 +332,38 @@ const createScopedModel = (
     return { edges, nodes };
   }
 
+  if (scope === TopologyViewTypes.node) {
+    // Filter to only show node interface nodes (have data.parent set to NNS name)
+    const nodeInterfaceNodes = nodes.filter((node) => node.data?.parent);
+
+    // Keep the existing node groups (group=true, id is simple NNS name)
+    const nodeGroups = nodes.filter((node) => node.group && !node.id.includes('~'));
+
+    // Filter edges to only those connecting interfaces
+    const nodeInterfaceIds = new Set(nodeInterfaceNodes.map((n) => n.id));
+    const interfaceEdges = edges.filter(
+      (edge) => nodeInterfaceIds.has(edge.source ?? '') && nodeInterfaceIds.has(edge.target ?? ''),
+    );
+
+    return {
+      edges: interfaceEdges,
+      nodes: [...nodeGroups, ...nodeInterfaceNodes],
+    };
+  }
+
+  // Filter out node groups from other scopes (network, namespace, owner)
+  // Node groups are structural containers and should only appear in Resource and Node scopes
+  const resourceNodes = nodes.filter((node) => node.data?.resourceType !== ResourceType.NodeGroup);
+
   const scopedNodes = new Map<string, NodeModel>();
   const nodeToScopedNode = new Map<string, string>();
   const resourceNodesByOwnerKey = new Map<string, NodeModel>();
-  nodes.forEach((node) => {
+  resourceNodes.forEach((node) => {
     const ownerKey = getResourceOwnerKey(node);
     if (ownerKey) resourceNodesByOwnerKey.set(ownerKey, node);
   });
 
-  nodes.forEach((node) => {
+  resourceNodes.forEach((node) => {
     if (scope === TopologyViewTypes.network && !isNetworkNode(node)) {
       return;
     }
@@ -550,7 +576,22 @@ export const generateDataModel = (
     virtualMachines,
   } = resources;
 
-  // Add nodes FIRST (level 1)
+  /**
+   * IMPORTANT: Order matters for edge creation!
+   * Resources are added to nodeMap as they're processed.
+   * Later functions look up earlier nodes to create edges.
+   *
+   * Required order:
+   * 1. NADs - Foundation for all network connections
+   * 2. Node groups/interfaces - Creates interface-to-NAD edges
+   * 3. Pods/VMs - Creates workload-to-NAD edges
+   * 4. UDNs/CUDNs - Creates logical-network-to-NAD/Pod/VM edges
+   */
+
+  // 1. Foundation: NADs must be added first
+  addNetworkAttachmentDefinitionNodes(networkAttachmentDefinitions, nodes, nodeMap);
+
+  // 2. Physical infrastructure: Can now create interface-to-NAD edges
   if (!isEmpty(nodeNetworkStates)) {
     addNodeGroupsAndEdges(
       nodeNetworkStates,
@@ -562,8 +603,11 @@ export const generateDataModel = (
     );
   }
 
-  // Then existing resources in level order
-  addNetworkAttachmentDefinitionNodes(networkAttachmentDefinitions, nodes, nodeMap);
+  // 3. Workloads: Can now create Pod/VM-to-NAD edges
+  addPodNodesAndEdges(pods, nodes, edges, nodeMap);
+  addVirtualMachineNodesAndEdges(virtualMachines, nodes, edges, nodeMap);
+
+  // 4. Logical networks: Can now create UDN/CUDN-to-NAD/Pod/VM edges
   addUserDefinedNetworkNodesAndEdges(
     userDefinedNetworks,
     nodes,
@@ -583,14 +627,17 @@ export const generateDataModel = (
     networkAttachmentDefinitions,
     projects,
   );
-  addPodNodesAndEdges(pods, nodes, edges, nodeMap);
-  addVirtualMachineNodesAndEdges(virtualMachines, nodes, edges, nodeMap);
 
   const selectedTypes = new Set(resourceTypes);
   const filteredNodes =
     selectedTypes.size === 0
       ? nodes
-      : nodes.filter((node) => selectedTypes.has(node.data?.resourceType));
+      : nodes.filter(
+          (node) =>
+            // Always keep node groups to preserve Node scope functionality
+            node.data?.resourceType === ResourceType.NodeGroup ||
+            selectedTypes.has(node.data?.resourceType),
+        );
   const filteredNodeIds = new Set(filteredNodes.map((node) => node.id));
   const filteredEdges =
     selectedTypes.size === 0

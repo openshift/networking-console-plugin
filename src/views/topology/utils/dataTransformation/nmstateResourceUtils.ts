@@ -12,7 +12,7 @@ import {
 import { findInterfaceByName } from '@utils/resources/nmstate/NodeNetworkStates/selectors';
 import { isEmpty } from '@utils/utils/helpers';
 import BridgeIcon from '@views/topology/components/BridgeIcon';
-import { GROUP, NODE_DIAMETER } from '@views/topology/utils/constants';
+import { GROUP, NODE_DIAMETER, ResourceType } from '@views/topology/utils/constants';
 
 const statusMap: { [key: string]: NodeStatus } = {
   absent: NodeStatus.warning,
@@ -59,6 +59,7 @@ export const createInterfaceNodes = (
         icon: getIcon(iface),
         isDerivedFromPolicy,
         level: networkNodeLevel[iface.type],
+        parent: nnsName,
         resource: iface,
         type: iface.type,
         vlanBaseInterface: iface.vlan?.[BASE_IFACE],
@@ -66,7 +67,6 @@ export const createInterfaceNodes = (
       height: NODE_DIAMETER,
       id: `${nnsName}~${iface.name}~${iface.type}`,
       label: iface.name,
-      parent: nnsName,
       shape: isDerivedFromPolicy ? NodeShape.circle : NodeShape.rect,
       status: getStatus(iface),
       type: ModelKind.node,
@@ -163,6 +163,7 @@ export const createNodeGroup = (
     children: childNodeIds,
     data: {
       badge: 'NNS',
+      resourceType: ResourceType.NodeGroup,
     },
     group: true,
     id: nnsName,

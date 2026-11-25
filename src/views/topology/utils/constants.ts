@@ -3,6 +3,7 @@ import { DisplayOptionsState, TopologyGroupType } from '@views/topology/types';
 export enum TopologyViewTypes {
   namespace = 'namespace',
   network = 'network',
+  node = 'node',
   owner = 'owner',
   resource = 'resource',
 }
@@ -12,6 +13,7 @@ export const TOPOLOGY_SCOPE_ORDER: TopologyViewTypes[] = [
   TopologyViewTypes.namespace,
   TopologyViewTypes.owner,
   TopologyViewTypes.resource,
+  TopologyViewTypes.node,
 ];
 
 export const TOPOLOGY_GROUP_ORDER: TopologyGroupType[] = [
@@ -28,6 +30,7 @@ export enum ResourceType {
   NetworkAttachmentDefinition = 'NetworkAttachmentDefinition',
   NetworkPolicy = 'NetworkPolicy',
   Node = 'Node',
+  NodeGroup = 'NodeGroup',
   NodeInterface = 'NodeInterface',
   Pod = 'Pod',
   Route = 'Route',
