@@ -20,6 +20,24 @@ const IDENTITY_FIELDS = [
   'ownerReferences',
 ];
 
+const ANNOTATION_ALLOWLIST = new Set([
+  'cpu-load-balancing.crio.io',
+  'cpu-quota.crio.io',
+  'description',
+  'endpoints.kubernetes.io/last-change-trigger-time',
+  'irq-load-balancing.crio.io',
+  'k8s.ovn.org/network-id',
+  'k8s.ovn.org/network-name',
+  'k8s.ovn.org/tunnel-keys',
+  'k8s.v1.cni.cncf.io/networks',
+  'kubemacpool.io/transaction-timestamp',
+  'kubevirt.io/domain',
+  'kubevirt.io/latest-observed-api-version',
+  'kubevirt.io/pci-topology-version',
+  'kubevirt.io/storage-observed-api-version',
+  'openshift.io/host.generated',
+]);
+
 // Embeds the full object as submitted, including values that never appear in the
 // live spec. Manager and user names come along with it.
 const ANNOTATION_DENYLIST = new Set([
@@ -47,6 +65,24 @@ const FORBIDDEN_KINDS = new Set(['Secret', 'SecretList']);
 // A Route may carry its TLS key inline, and a PEM key must never be committed;
 // scrubbing refuses a Route key, and the self-check catches any other kind.
 const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+
+const BASIC_CANDIDATE = /basic\s+([A-Za-z0-9+/]+=*)/gi;
+const isValidBasicBase64 = (text) => {
+  BASIC_CANDIDATE.lastIndex = 0;
+  let m;
+  while ((m = BASIC_CANDIDATE.exec(text))) {
+    const b64 = m[1];
+    if (b64.length % 4 !== 0) continue;
+    try {
+      const decoded = Buffer.from(b64, 'base64').toString('utf8');
+      if (decoded.includes(':') && decoded.length > 1 && !/^\s+$/.test(decoded)) return true;
+    } catch {
+      // ignore non-utf8 base64 decodes
+      continue;
+    }
+  }
+  return false;
+};
 
 /* Detection and replacement are separate patterns: the detector runs once in the
  * self-check, while the token pattern replaces every occurrence, because a
@@ -114,6 +150,8 @@ const placeholderNode = (value) => {
   return nodeNames.get(value);
 };
 
+for (const token of NODE_TOKENS) placeholderNode(token);
+
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /* Match a token only where it stands alone: a node called `net` leaves
@@ -121,23 +159,33 @@ const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * are the continuations that matter; `-` and `.` separate names in this data. */
 const tokenPattern = (token, flags = 'g') =>
   new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(token)}(?![A-Za-z0-9])`, flags);
-const replaceToken = (input, token, replacement) =>
-  input.replace(tokenPattern(token), () => replacement);
 const containsToken = (text, token) => tokenPattern(token, '').test(text);
+// retained for external callers/tests that may import helper
+const _replaceToken = (input, token, replacement) =>
+  input.replace(tokenPattern(token), () => replacement);
+void _replaceToken;
 
 const scrubString = (value) => {
   let scrubbed = value;
 
-  for (const token of [...NODE_TOKENS].sort((a, b) => b.length - a.length)) {
-    if (containsToken(scrubbed, token)) {
-      scrubbed = replaceToken(scrubbed, token, placeholderNode(token));
+  // Single-pass token replacement: sequential loops would let a replacement
+  // insert a cluster token substring (e.g. api.cluster.example.com -> contains
+  // "cluster"), which a later loop would rescan and flag as a leak.
+  const deduped = [...new Set([...NODE_TOKENS, ...CLUSTER_TOKENS])].filter(Boolean);
+  if (deduped.length > 0) {
+    deduped.sort((a, b) => b.length - a.length);
+    const replacementMap = new Map();
+    for (const token of deduped) {
+      replacementMap.set(
+        token,
+        NODE_TOKENS.includes(token) ? placeholderNode(token) : 'cluster.example.com',
+      );
     }
-  }
-
-  for (const token of [...CLUSTER_TOKENS].sort((a, b) => b.length - a.length)) {
-    if (containsToken(scrubbed, token)) {
-      scrubbed = replaceToken(scrubbed, token, 'cluster.example.com');
-    }
+    const combined = new RegExp(
+      deduped.map((t) => `(?<![A-Za-z0-9])${escapeRegExp(t)}(?![A-Za-z0-9])`).join('|'),
+      'g',
+    );
+    scrubbed = scrubbed.replace(combined, (match) => replacementMap.get(match) ?? match);
   }
 
   // One pass over every address kind: a structured value can carry several
@@ -187,13 +235,20 @@ const scrub = (value, parentKey) => {
       fail('payload contains an inline Route TLS private key');
     }
 
+    // Strip identity fields wherever they appear (metadata, targetRef, etc.).
+    for (const field of IDENTITY_FIELDS) {
+      if (field in value) delete value[field];
+    }
+
     const metadata = value.metadata;
     if (metadata && typeof metadata === 'object') {
-      for (const field of IDENTITY_FIELDS) delete metadata[field];
-
       if (metadata.annotations && typeof metadata.annotations === 'object') {
         for (const key of Object.keys(metadata.annotations)) {
-          if (ANNOTATION_DENYLIST.has(key)) delete metadata.annotations[key];
+          if (ANNOTATION_DENYLIST.has(key)) {
+            delete metadata.annotations[key];
+          } else if (!ANNOTATION_ALLOWLIST.has(key)) {
+            fail(`payload contains unreviewed annotation ${JSON.stringify(key)}`);
+          }
         }
       }
 
@@ -273,18 +328,26 @@ const projectNodeList = (list) => ({
 });
 
 /* QuickStarts are large multi-step documents. The NAD empty state only reads
- * the display name and description when it looks for a matching tutorial. */
+ * the display name and description when it looks for a matching tutorial.
+ * Unreviewed quickstarts carry free-form text that could contain contact emails
+ * or internal URLs the address checks do not catch, so only keep the tutorial
+ * the suite asserts on. */
 const projectQuickStartList = (list) => ({
   ...list,
-  items: (list.items ?? []).map((item) => ({
-    apiVersion: item.apiVersion,
-    kind: item.kind,
-    metadata: { name: item.metadata?.name },
-    spec: {
-      description: item.spec?.description,
-      displayName: item.spec?.displayName,
-    },
-  })),
+  items: (list.items ?? [])
+    .filter((item) => {
+      const text = `${item.spec?.displayName ?? ''} ${item.spec?.description ?? ''}`.toLowerCase();
+      return text.includes('network attachment definition');
+    })
+    .map((item) => ({
+      apiVersion: item.apiVersion,
+      kind: item.kind,
+      metadata: { name: item.metadata?.name },
+      spec: {
+        description: item.spec?.description,
+        displayName: item.spec?.displayName,
+      },
+    })),
 });
 
 /* Pods carry runtime container IDs, image IDs, service-account volume suffixes
@@ -423,8 +486,10 @@ const leakedNode = NODE_TOKENS.some((token) => {
 
   return alias !== token && containsToken(serialized, token);
 });
+const serializedWithoutClusterPlaceholder = serialized.split('cluster.example.com').join('');
 const leakedCluster = CLUSTER_TOKENS.some(
-  (token) => token !== 'cluster.example.com' && containsToken(serialized, token),
+  (token) =>
+    token !== 'cluster.example.com' && containsToken(serializedWithoutClusterPlaceholder, token),
 );
 
 const violations = [
@@ -432,8 +497,13 @@ const violations = [
   ['IPv6 address', IPV6.test(withoutPlaceholders)],
   ['MAC address', MAC.test(withoutPlaceholders)],
   ['cluster domain', CLUSTER_SUFFIX.test(serialized)],
-  ['authorization header', /authorization\s*:/i.test(serialized)],
+  [
+    'email address',
+    /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(withoutPlaceholders),
+  ],
+  ['authorization header', /"?authorization"?\s*:/i.test(serialized)],
   ['bearer token', /bearer\s+[a-z0-9._-]{10,}/i.test(serialized)],
+  ['basic credential', isValidBasicBase64(serialized)],
   ['private key', PRIVATE_KEY.test(serialized)],
   ['last-applied annotation', serialized.includes('last-applied-configuration')],
   // The closing quote is part of the match, otherwise "cy-test-ns-other" passes
