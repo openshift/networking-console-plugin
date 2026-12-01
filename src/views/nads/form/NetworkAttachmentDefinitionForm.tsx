@@ -23,7 +23,6 @@ import { NetworkAttachmentDefinitionKind } from '@utils/resources/nads/types';
 import { resourcePathFromModel } from '@utils/resources/shared';
 import { NAD_CREATION_FAILED, NAD_CREATION_STARTED } from '@utils/telemetry/constants';
 import { logCreationFailed, logNADCreated, logNetworkingEvent } from '@utils/telemetry/telemetry';
-import { isEmpty } from '@utils/utils';
 
 import NetworkAttachmentDefinitionTypeSelect from './components/NADTypeSelect/NetworkAttachmentDefinitionTypeSelect';
 import NetworkTypeParameters from './components/NetworkTypeParameters/NetworkTypeParameters';
@@ -103,7 +102,7 @@ const NetworkAttachmentDefinitionForm: FC<NetworkAttachmentDefinitionFormProps> 
             </FormGroup>
             <NetworkAttachmentDefinitionTypeSelect />
             <NetworkTypeParameters />
-            {!isEmpty(apiError) && (
+            {apiError && (
               <Alert isInline title={t('Error')} variant={AlertVariant.danger}>
                 {apiError?.message}
               </Alert>

@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router';
+import { isEmpty } from 'lodash';
 
 import MutedText from '@utils/components/MutedText/MutedText';
 import { Selector } from '@utils/components/Selector/Selector';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 const NetworkPolicyDetailsRowPodSelector = ({ mainPodSelector, namespace }) => {
   const { t } = useNetworkingTranslation();

@@ -1,4 +1,5 @@
 import { FC } from 'react';
+import { isEmpty } from 'lodash';
 
 import { k8sCreate, ObjectMetadata } from '@openshift-console/dynamic-plugin-sdk';
 import { ClusterUserDefinedNetworkModel, UserDefinedNetworkModel } from '@utils/models';
@@ -10,7 +11,6 @@ import {
   UserDefinedNetworkRole,
   UserDefinedNetworkSpec,
 } from '@utils/resources/udns/types';
-import { isEmpty } from '@utils/utils';
 
 import Layer2Parameters from '../components/UDNLayer2Parameters';
 import Layer3Parameters from '../components/UDNLayer3Parameters';

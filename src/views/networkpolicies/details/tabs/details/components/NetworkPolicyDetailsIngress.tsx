@@ -1,5 +1,6 @@
 import React, { FC } from 'react';
 import { Trans } from 'react-i18next';
+import { isEmpty } from 'lodash';
 
 import type { IoK8sApiNetworkingV1NetworkPolicy } from '@kubevirt-ui-ext/kubevirt-api/kubernetes';
 import { useFlag } from '@openshift-console/dynamic-plugin-sdk';
@@ -9,7 +10,6 @@ import ExternalLink from '@utils/components/ExternalLink/ExternalLink';
 import { FLAGS } from '@utils/constants';
 import { getNetworkPolicyDocURL, isManaged } from '@utils/constants/documentation';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import { consolidatePeers } from '../utils/utils';
 

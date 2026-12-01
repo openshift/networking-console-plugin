@@ -1,6 +1,7 @@
 import React, { FC, useMemo, useRef } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { Trans } from 'react-i18next';
+import { isEmpty } from 'lodash';
 
 import {
   DeploymentModel,
@@ -25,7 +26,6 @@ import LabelSelectorEditor from '@utils/components/LabelSelectorEditor/LabelSele
 import SelectorPreview from '@utils/components/SelectorPreview/SelectorPreview';
 import { labelPairsToRecord } from '@utils/components/SelectorPreview/utils/utils';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import { SELECTOR_FIELD_ID } from './utils/constants';
 import { validateSelectorPairs } from './utils/validationUtils';

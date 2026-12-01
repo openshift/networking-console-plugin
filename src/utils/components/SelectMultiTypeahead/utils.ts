@@ -1,6 +1,7 @@
+import { isEmpty } from 'lodash';
+
 import { SelectOptionProps } from '@patternfly/react-core';
 import { t } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import { NO_RESULTS_VALUE } from './constants';
 

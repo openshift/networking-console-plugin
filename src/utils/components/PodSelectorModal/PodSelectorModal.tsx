@@ -1,4 +1,5 @@
 import React, { FC, useState } from 'react';
+import { isEmpty } from 'lodash';
 
 import {
   getGroupVersionKindForModel,
@@ -20,7 +21,6 @@ import {
   ModalVariant,
 } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 import { get } from '@utils/utils/helpers';
 
 import SelectorInput from './SelectorInput';

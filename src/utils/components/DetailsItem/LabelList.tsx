@@ -1,11 +1,11 @@
 import React, { FC } from 'react';
 import classNames from 'classnames';
+import { isEmpty } from 'lodash';
 
 import { K8sGroupVersionKind } from '@openshift-console/dynamic-plugin-sdk';
 import { Label as PfLabel, LabelGroup as PfLabelGroup } from '@patternfly/react-core';
 import MutedText from '@utils/components/MutedText/MutedText';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 export type LabelProps = {
   expand: boolean;

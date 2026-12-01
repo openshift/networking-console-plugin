@@ -1,6 +1,7 @@
 import React, { ReactNode } from 'react';
 import { Trans } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { isEmpty } from 'lodash';
 
 import { K8sResourceCommon, ListPageHeader } from '@openshift-console/dynamic-plugin-sdk';
 import {
@@ -13,7 +14,6 @@ import {
 } from '@patternfly/react-core';
 import { AddCircleOIcon } from '@patternfly/react-icons';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import ExternalLink from '../ExternalLink/ExternalLink';
 

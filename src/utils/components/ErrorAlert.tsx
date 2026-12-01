@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 
 import { Alert, AlertVariant, Stack, StackItem } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 type ErrorAlertProps = {
   error: any | Error;
@@ -12,7 +11,7 @@ type ErrorAlertProps = {
 const ErrorAlert: FC<ErrorAlertProps> = ({ error }) => {
   const { t } = useNetworkingTranslation();
 
-  if (isEmpty(error)) return null;
+  if (!error) return null;
 
   return (
     <Alert isInline title={t('An error occurred.')} variant={AlertVariant.danger}>

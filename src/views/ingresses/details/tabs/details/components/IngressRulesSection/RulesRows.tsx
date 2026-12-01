@@ -1,10 +1,10 @@
 import React, { FC } from 'react';
+import { isEmpty } from 'lodash';
 
 import type { IoK8sApiNetworkingV1IngressSpec } from '@kubevirt-ui-ext/kubevirt-api/kubernetes';
 import { Tbody } from '@patternfly/react-table';
 import EmptyBox from '@utils/components/EmptyBox/EmptyBox';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 import RulesRow from '@views/ingresses/details/tabs/details/components/IngressRulesSection/RulesRow';
 import { IngressPathRule } from '@views/ingresses/details/tabs/details/utils/types';
 import { getPort } from '@views/ingresses/details/tabs/details/utils/utils';

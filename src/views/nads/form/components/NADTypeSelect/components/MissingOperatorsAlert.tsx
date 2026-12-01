@@ -1,9 +1,9 @@
 import React, { FC } from 'react';
 import { Trans } from 'react-i18next';
+import { isEmpty } from 'lodash';
 
 import { Alert, AlertVariant } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 import { NetworkTypeKeysType } from '@views/nads/form/utils/types';
 
 type MissingOperatorsAlertProps = { networkTypeItems: Record<NetworkTypeKeysType, string> };

@@ -1,8 +1,8 @@
 import React, { FC } from 'react';
+import { isEmpty } from 'lodash';
 
 import { Alert, AlertGroup } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 import { useTopologyContext } from '@views/topology/context/TopologyContext';
 
 import { getTopologyDrawerAlerts } from '../utils/getTopologyDrawerAlerts';

@@ -1,7 +1,7 @@
 import React, { FC, MutableRefObject } from 'react';
+import { isEmpty } from 'lodash';
 
 import { Popover } from '@patternfly/react-core';
-import { isEmpty } from '@utils/utils';
 
 import NetworkPolicyPodsPreview from './components/NetworkPolicyPodsPreview';
 

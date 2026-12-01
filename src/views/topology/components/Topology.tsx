@@ -1,5 +1,6 @@
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
+import { isEmpty } from 'lodash';
 
 import { Divider, Stack, StackItem } from '@patternfly/react-core';
 import {
@@ -11,7 +12,6 @@ import {
   VisualizationProvider,
   VisualizationSurface,
 } from '@patternfly/react-topology';
-import { isEmpty } from '@utils/utils';
 import ScopeSlider from '@views/topology/components/ScopeSlider';
 import ControlBar from '@views/topology/components/TopologyControlBar';
 import TopologyDrawer from '@views/topology/components/TopologyDrawer/TopologyDrawer';

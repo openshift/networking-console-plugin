@@ -1,5 +1,6 @@
 import React, { FC } from 'react';
 import { Trans } from 'react-i18next';
+import { isEmpty } from 'lodash';
 
 import { ListPageHeader } from '@openshift-console/dynamic-plugin-sdk';
 import {
@@ -13,7 +14,6 @@ import {
   EmptyStateFooter,
 } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import restrictedSignImg from './restricted-sign.svg';
 

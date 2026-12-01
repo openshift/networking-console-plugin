@@ -1,4 +1,5 @@
 import React, { FC, ReactNode, Ref, useRef, useState } from 'react';
+import { isEmpty } from 'lodash';
 
 import {
   MenuToggleElement,
@@ -8,7 +9,6 @@ import {
   SelectOptionProps,
 } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import Toggle from './Toggle';
 import { filterOptions } from './utils';

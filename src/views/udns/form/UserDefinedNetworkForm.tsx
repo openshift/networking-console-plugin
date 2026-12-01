@@ -34,7 +34,6 @@ import {
   logNetworkingEvent,
   logUDNCreated,
 } from '@utils/telemetry/telemetry';
-import { isEmpty } from '@utils/utils';
 
 import ClusterUserDefinedNetworkNamespaceSelector from './components/CUDNNamespaceSelector';
 import UserDefinedNetworkLayerParameters from './components/UDNLayerParameters';
@@ -134,7 +133,7 @@ const UserDefinedNetworkForm: FC<UserDefinedNetworkFormProps> = ({ formData, onC
               <UserDefinedNetworkTopologySelect />
               <UserDefinedNetworkLayerParameters />
             </FormSection>
-            {!isEmpty(apiError) && (
+            {apiError && (
               <Alert isInline title={t('Error')} variant={AlertVariant.danger}>
                 {apiError?.message}
               </Alert>
