@@ -20,6 +20,9 @@ const resourceTypeValues = new Set<string>(Object.values(ResourceType));
 export const isResourceType = (value: unknown): value is ResourceType =>
   typeof value === 'string' && resourceTypeValues.has(value);
 
+export const isFilterableResourceType = (value: unknown): value is ResourceType =>
+  isResourceType(value) && value !== ResourceType.NodeGroup;
+
 const topologyLayoutValues = new Set<string>(Object.values(TopologyLayoutType));
 
 export const isTopologyLayoutType = (value: unknown): value is TopologyLayoutType =>
@@ -57,7 +60,7 @@ export const parseResourceTypesParam = (value: null | string): ResourceType[] =>
 
   value.split(',').forEach((part) => {
     const trimmed = part.trim();
-    if (isResourceType(trimmed) && !seen.has(trimmed)) {
+    if (isFilterableResourceType(trimmed) && !seen.has(trimmed)) {
       seen.add(trimmed);
       types.push(trimmed);
     }
@@ -67,7 +70,9 @@ export const parseResourceTypesParam = (value: null | string): ResourceType[] =>
 };
 
 export const serializeResourceTypesParam = (types: ResourceType[]): string =>
-  types.filter((type, index) => types.indexOf(type) === index).join(',');
+  types
+    .filter((type, index) => isFilterableResourceType(type) && types.indexOf(type) === index)
+    .join(',');
 
 export const countNodesByResourceType = (model: Model | undefined): Map<ResourceType, number> => {
   const counts = new Map<ResourceType, number>();
@@ -484,7 +489,7 @@ export const resourceTypeLabel = (t: TFunction, type: ResourceType): string => {
     case ResourceType.NodeGroup:
       return t('Node Group');
     case ResourceType.NodeInterface:
-      return t('Node Interface');
+      return t('Node interface');
     case ResourceType.Pod:
       return t('Pod');
     case ResourceType.Route:

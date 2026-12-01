@@ -2,26 +2,44 @@ import React, { FC, useMemo } from 'react';
 
 import {
   getGroupVersionKindForResource,
+  K8sResourceCommon,
   ResourceLink,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { Card, CardBody, CardTitle, Label, Stack, StackItem, Title } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
+import { getNNSInterfaces } from '@utils/resources/nmstate/NodeNetworkStates/selectors';
 import { getName, getNamespace } from '@utils/resources/shared';
-import { useTopologyContext } from '@views/topology/context/TopologyContext';
+import {
+  isNodeInterfaceSelected,
+  useTopologyContext,
+} from '@views/topology/context/TopologyContext';
 import { generateDataModel } from '@views/topology/utils/dataTransformation/dataTransformation';
 import { getResourceID } from '@views/topology/utils/dataTransformation/resourceUtils';
 
-type PathResource = {
-  id: string;
-  resource: NonNullable<ReturnType<typeof useTopologyContext>['selectedNode']>['resource'];
-};
+import { getNodeInterfacePath, getNodeInterfacePathKind } from './utils/nodeInterfaceDrawerUtils';
+import { TopologyPathResource } from './types';
 
 const NetworkPathTab: FC = () => {
   const { t } = useNetworkingTranslation();
   const { resources, selectedNode } = useTopologyContext();
 
-  const pathResources = useMemo<PathResource[]>(() => {
-    if (!resources || !selectedNode) return [];
+  const nodeInterfacePath = useMemo(() => {
+    if (!resources || !selectedNode || !isNodeInterfaceSelected(selectedNode)) return null;
+
+    const selectedInterface = selectedNode.resource;
+    const nodeState = resources.nodeNetworkStates.find(
+      (state) => getName(state) === selectedNode.nodeName,
+    );
+
+    if (!nodeState) return null;
+
+    return {
+      interfaces: getNodeInterfacePath(selectedInterface, getNNSInterfaces(nodeState)),
+    };
+  }, [resources, selectedNode]);
+
+  const pathResources = useMemo<TopologyPathResource[]>(() => {
+    if (!resources || !selectedNode || isNodeInterfaceSelected(selectedNode)) return [];
 
     const model = generateDataModel(resources);
     const resourceID = getResourceID(selectedNode.resource);
@@ -30,12 +48,62 @@ const NetworkPathTab: FC = () => {
       .map((edge) => (edge.source === resourceID ? edge.target : edge.source));
     const connectedResources = model.nodes
       .filter((node) => connectedIDs.includes(node.id))
-      .map((node) => ({ id: node.id, resource: node.data.resource }));
+      .map((node) => ({ id: node.id, resource: node.data.resource as K8sResourceCommon }));
 
     return [{ id: resourceID, resource: selectedNode.resource }, ...connectedResources];
   }, [resources, selectedNode]);
 
   if (!selectedNode) return null;
+
+  if (isNodeInterfaceSelected(selectedNode)) {
+    if (!nodeInterfacePath) return null;
+
+    const connectedInterfaceNames = nodeInterfacePath.interfaces
+      .slice(1)
+      .map((iface) => iface.name);
+
+    return (
+      <Stack className="pf-v6-u-mt-md" hasGutter>
+        <StackItem>
+          <p className="pf-v6-u-my-0">
+            {t('Resources directly connected to {{resource}}.', {
+              resource: selectedNode.resource.name,
+            })}
+          </p>
+        </StackItem>
+        <StackItem>
+          <Card isCompact variant="secondary">
+            <CardTitle component="h3">{t('Connected resources')}</CardTitle>
+            <CardBody>{connectedInterfaceNames.join(', ') || '-'}</CardBody>
+          </Card>
+        </StackItem>
+        <StackItem>
+          <Title headingLevel="h3" size="md">
+            {t('Connected components')}
+          </Title>
+        </StackItem>
+        {nodeInterfacePath.interfaces.map((iface, index) => (
+          <StackItem key={iface.name}>
+            <Card isCompact>
+              <CardBody>
+                <Stack>
+                  <StackItem>
+                    <Label color={index === 0 ? 'blue' : 'grey'} isCompact>
+                      {index === 0 ? t('Selected') : t('Connected')}
+                    </Label>
+                  </StackItem>
+                  <StackItem>{getNodeInterfacePathKind(iface, t)}</StackItem>
+                  <StackItem>
+                    <strong>{iface.name}</strong>
+                  </StackItem>
+                </Stack>
+              </CardBody>
+            </Card>
+          </StackItem>
+        ))}
+      </Stack>
+    );
+  }
 
   const connectedResourceNames = pathResources.slice(1).map(({ resource }) => getName(resource));
 

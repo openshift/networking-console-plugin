@@ -2,13 +2,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--pf-t--global--spacer--xs);
-  margin-inline: var(--pf-t--global--spacer--sm);
-  margin-bottom: var(--pf-t--global--spacer--sm);
+  margin-inline: var(--pf-t--global--spacer--md);
 }
 
 .networking-topology__scope-group-item {
   flex: 1 1 9rem;
   min-width: 0;
+  --pf-v6-c-menu__group-title--PaddingInlineStart: 0;
+  --pf-v6-c-menu__group-title--PaddingInlineEnd: 0;
 }
 
 .networking-topology__display-option-dropdown {

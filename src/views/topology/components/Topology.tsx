@@ -3,7 +3,6 @@ import classNames from 'classnames';
 
 import { Card, Divider, Stack, StackItem } from '@patternfly/react-core';
 import {
-  GRAPH_LAYOUT_END_EVENT,
   Model,
   SelectionEventListener,
   TopologyView,
@@ -36,7 +35,7 @@ import {
   applySearchFilter,
 } from '@views/topology/utils/filterModel';
 import { restoreNodePositions, saveNodePositions } from '@views/topology/utils/nodePositionUtils';
-import { clearRemovedSelection } from '@views/topology/utils/visualizationUtils';
+import { clearRemovedSelection, fitAfterLayout } from '@views/topology/utils/visualizationUtils';
 
 // TODO: Implement applyHideManagementPorts when the data model gains a management-port resource type.
 
@@ -144,35 +143,18 @@ const Topology: FC = () => {
       return;
     }
 
-    if (layoutChanged) {
-      const fitOnceAfterLayout = () => {
-        controller.removeEventListener(GRAPH_LAYOUT_END_EVENT, fitOnceAfterLayout);
-        controller.getGraph().fit(40);
-      };
-      controller.addEventListener(GRAPH_LAYOUT_END_EVENT, fitOnceAfterLayout);
-      controller.fromModel(filteredModel, true);
-      layoutGraph(controller);
-    } else if (scopeChanged) {
-      const fitOnceAfterScopeChange = () => {
-        controller.removeEventListener(GRAPH_LAYOUT_END_EVENT, fitOnceAfterScopeChange);
-        controller.getGraph().fit(40);
-      };
-      controller.addEventListener(GRAPH_LAYOUT_END_EVENT, fitOnceAfterScopeChange);
-      controller.fromModel(filteredModel, true);
-      if (!layoutGraph(controller)) {
-        controller.removeEventListener(GRAPH_LAYOUT_END_EVENT, fitOnceAfterScopeChange);
-      }
-    } else if (resourcesChanged) {
-      controller.fromModel(filteredModel, true);
-      if (restoredNodes) {
-        layoutGraph(controller);
-        restoreNodePositions(controller);
-      }
-    } else {
-      controller.fromModel(filteredModel, true);
-      if (restoredNodes) {
-        layoutGraph(controller);
-      }
+    controller.fromModel(filteredModel, true);
+
+    const shouldLayout = layoutChanged || scopeChanged || restoredNodes;
+    const shouldRestorePositions =
+      !layoutChanged && !scopeChanged && resourcesChanged && restoredNodes;
+
+    if (shouldLayout) {
+      const cancelFitAfterLayout = shouldRestorePositions
+        ? fitAfterLayout(controller, 40, () => restoreNodePositions(controller))
+        : fitAfterLayout(controller);
+
+      if (!layoutGraph(controller)) cancelFitAfterLayout();
     }
 
     clearRemovedSelection(controller, filteredModel);
@@ -215,9 +197,11 @@ const Topology: FC = () => {
     if (!controller) return;
 
     const id = requestAnimationFrame(() => {
-      if (layoutGraph(controller)) {
-        restoreNodePositions(controller);
-        controller.getGraph().fit(40);
+      const cancelFitAfterLayout = fitAfterLayout(controller, 40, () =>
+        restoreNodePositions(controller),
+      );
+      if (!layoutGraph(controller)) {
+        cancelFitAfterLayout();
       }
     });
 

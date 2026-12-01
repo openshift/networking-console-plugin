@@ -5,6 +5,7 @@ import {
 } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
 
 import { BR_INT, GENEV_SYS_PREFIX, OVN_K8S_MP0 } from './constants';
+import { NodeNetworkConfigurationInterfaceWithVRF } from './types';
 
 /**
  * Get interfaces from NodeNetworkState
@@ -35,3 +36,6 @@ export const findInterfaceByName = (
   interfaces: NodeNetworkConfigurationInterface[],
   interfaceName: string,
 ): boolean => interfaces.some((iface) => iface.name === interfaceName);
+
+export const getVRFPorts = (iface: NodeNetworkConfigurationInterface): string[] =>
+  (iface as NodeNetworkConfigurationInterfaceWithVRF).vrf?.port ?? [];

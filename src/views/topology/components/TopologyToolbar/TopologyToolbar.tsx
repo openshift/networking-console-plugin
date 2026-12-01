@@ -35,7 +35,7 @@ import {
 import {
   attributeLabel,
   countNodesByResourceType,
-  isResourceType,
+  isFilterableResourceType,
   operatorLabel,
   resourceTypeLabel,
 } from '@views/topology/utils/filterModel';
@@ -85,7 +85,7 @@ const TopologyToolbar: FC<TopologyToolbarProps> = ({
     const counts = countNodesByResourceType(model);
 
     return Object.values(ResourceType)
-      .filter(isResourceType)
+      .filter(isFilterableResourceType)
       .filter((type) => (counts.get(type) ?? 0) > 0)
       .map((type) => ({
         count: counts.get(type) ?? 0,
@@ -99,7 +99,7 @@ const TopologyToolbar: FC<TopologyToolbarProps> = ({
     _event: React.MouseEvent<Element, MouseEvent> | undefined,
     value: number | string | undefined,
   ) => {
-    if (!isResourceType(value)) {
+    if (!isFilterableResourceType(value)) {
       return;
     }
 
