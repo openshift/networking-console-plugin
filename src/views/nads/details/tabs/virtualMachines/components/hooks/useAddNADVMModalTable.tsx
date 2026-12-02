@@ -8,7 +8,6 @@ import {
 import { V1VirtualMachine } from '@kubevirt-ui-ext/kubevirt-api/kubevirt';
 import { ResourceLink } from '@openshift-console/dynamic-plugin-sdk';
 import { Bullseye, EmptyState, Label, Spinner } from '@patternfly/react-core';
-import { DataViewTh } from '@patternfly/react-data-view';
 import { SearchIcon } from '@patternfly/react-icons';
 import { Tbody, Td, Th, Thead, Tr } from '@patternfly/react-table';
 import { getName, getNamespace } from '@utils/resources/shared';
@@ -59,42 +58,16 @@ const useAddNADVMModalTable = ({
     [direction, onSort],
   );
 
+  /* DataViewTableHead wraps each column in a DataViewTh, so a column is the
+   * content plus the Th props, never a DataViewTh element. */
   const columns = useMemo(
     () => [
-      {
-        cell: (
-          <DataViewTh
-            content={t('Name')}
-            thProps={{
-              sort: getSortParams(0),
-            }}
-          />
-        ),
-      },
-      {
-        cell: (
-          <DataViewTh
-            content={t('Namespace')}
-            thProps={{
-              sort: getSortParams(1),
-            }}
-          />
-        ),
-      },
-      {
-        cell: (
-          <DataViewTh
-            content={t('Status')}
-            thProps={{
-              sort: getSortParams(2),
-            }}
-          />
-        ),
-      },
+      { cell: t('Name'), key: 'name', props: { sort: getSortParams(0) } },
+      { cell: t('Namespace'), key: 'namespace', props: { sort: getSortParams(1) } },
+      { cell: t('Status'), key: 'status', props: { sort: getSortParams(2) } },
     ],
     [getSortParams, t],
   );
-
   const rows = useMemo(
     () =>
       paginatedData.map((vm) => {
@@ -157,8 +130,10 @@ const useAddNADVMModalTable = ({
                 onSelect: onSelectAll,
               }}
             />
-            {columns.map((column, index) => (
-              <React.Fragment key={index}>{column.cell}</React.Fragment>
+            {columns.map((column) => (
+              <Th key={column.key} {...column.props}>
+                {column.cell}
+              </Th>
             ))}
           </Tr>
         </Thead>
