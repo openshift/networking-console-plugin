@@ -120,7 +120,7 @@ test('a cluster-scoped object is owned by its label, not by its name', () => {
 
 test('a foreign namespace does not echo its name', () => {
   const result = run({
-    items: [{ kind: 'Pod', metadata: { name: 'web', namespace: 'cy-test-ns-other' } }],
+    items: [{ kind: 'Pod', metadata: { name: 'web-1', namespace: 'cy-test-ns-other' } }],
     kind: 'PodList',
   });
 
@@ -263,4 +263,192 @@ test('a node keeps its alias in a payload that omits its peers', () => {
   assert.equal(JSON.parse(peerless.stdout).metadata.name, 'patch-br-ex_node-2-to-br-int');
   assert.equal(withPeer.status, 0, withPeer.stderr);
   assert.equal(JSON.parse(withPeer.stdout).metadata.name, 'patch-br-ex_node-1-to-br-int');
+});
+
+test('a quoted Authorization Basic credential is rejected', () => {
+  const result = run({ data: { val: '"Authorization": "Basic dXNlcjpwYXNz"' }, kind: 'ConfigMap' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /authorization header|basic credential/i);
+});
+
+test('deep identity fields like targetRef.uid are stripped', () => {
+  const result = run({
+    items: [{ endpoints: [{ targetRef: { kind: 'Pod', name: 'web-1', uid: 'abc-123' } }] }],
+    kind: 'EndpointSliceList',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const out = JSON.parse(result.stdout);
+  assert.equal(out.items[0].endpoints[0].targetRef.uid, undefined);
+});
+
+test('an unreviewed annotation is rejected', () => {
+  const result = run({
+    kind: 'ConfigMap',
+    metadata: { annotations: { contact: 'alice@corp.example.com' }, name: 'x' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /unreviewed annotation/);
+});
+
+test('a short Basic credential in an allowlisted annotation is rejected', () => {
+  const result = run({
+    kind: 'ConfigMap',
+    metadata: { annotations: { description: 'Basic cm9vdDp4' }, name: 'x' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /basic credential/i);
+});
+
+test('a Basic credential with a literal tab is rejected', () => {
+  const result = run({
+    kind: 'ConfigMap',
+    metadata: { annotations: { description: 'Basic\tdXNlcjpwYXNz' }, name: 'x' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /basic credential/i);
+});
+
+test('an unpadded Basic credential in an allowlisted annotation is rejected', () => {
+  const result = run({
+    kind: 'ConfigMap',
+    metadata: { annotations: { description: 'Basic dXNlcjpwYQ' }, name: 'x' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /basic credential/i);
+});
+
+test('a padded Basic credential in an allowlisted annotation is rejected', () => {
+  const result = run({
+    kind: 'ConfigMap',
+    metadata: { annotations: { description: 'Basic dXNlcjpwYXNz' }, name: 'x' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /basic credential/i);
+});
+test('an empty Basic credential in an allowlisted annotation is rejected', () => {
+  const result = run({
+    kind: 'ConfigMap',
+    metadata: { annotations: { description: 'Basic Og==' }, name: 'x' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /basic credential/i);
+});
+
+test('a node list drops annotations the recording never keeps', () => {
+  const result = run({
+    apiVersion: 'v1',
+    items: [
+      {
+        apiVersion: 'v1',
+        kind: 'Node',
+        metadata: {
+          annotations: {
+            'k8s.ovn.org/node-subnets': '{"default":["192.0.2.0/24"]}',
+            'machine.openshift.io/machine': 'openshift-machine-api/example-worker-0',
+          },
+          name: 'worker-0',
+        },
+        status: { addresses: [{ address: '192.0.2.10', type: 'InternalIP' }] },
+      },
+    ],
+    kind: 'NodeList',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).items, [
+    { apiVersion: 'v1', kind: 'Node', metadata: { name: 'node-1' } },
+  ]);
+});
+
+test('a quick start list with no matching tutorial records as empty', () => {
+  const result = run({
+    apiVersion: 'console.openshift.io/v1',
+    items: [
+      {
+        apiVersion: 'console.openshift.io/v1',
+        kind: 'ConsoleQuickStart',
+        metadata: { name: 'other' },
+        spec: { description: 'Unrelated', displayName: 'Other' },
+      },
+    ],
+    kind: 'ConsoleQuickStartList',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).items, []);
+});
+
+test('a quick start list keeps the network attachment definition tutorial', () => {
+  const result = run({
+    apiVersion: 'console.openshift.io/v1',
+    items: [
+      {
+        apiVersion: 'console.openshift.io/v1',
+        kind: 'ConsoleQuickStart',
+        metadata: { name: 'other' },
+        spec: { description: 'Unrelated', displayName: 'Other' },
+      },
+      {
+        apiVersion: 'console.openshift.io/v1',
+        kind: 'ConsoleQuickStart',
+        metadata: { name: 'nad-tutorial' },
+        spec: {
+          description: 'Learn how to create a NAD',
+          displayName: 'Create a Network Attachment Definition',
+        },
+      },
+    ],
+    kind: 'ConsoleQuickStartList',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const out = JSON.parse(result.stdout);
+  assert.equal(out.items.length, 1);
+  assert.equal(out.items[0].metadata.name, 'nad-tutorial');
+});
+test('a matching quick start never copies its free-form text', () => {
+  const result = run({
+    apiVersion: 'console.openshift.io/v1',
+    items: [
+      {
+        apiVersion: 'console.openshift.io/v1',
+        kind: 'ConsoleQuickStart',
+        metadata: { name: 'leaky' },
+        spec: {
+          description:
+            'See http://intranet.corp/private or mail alice@corp.example.com about the network attachment definition',
+          displayName: 'Network Attachment Definition tour',
+        },
+      },
+    ],
+    kind: 'ConsoleQuickStartList',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const out = JSON.parse(result.stdout);
+  assert.equal(out.items.length, 1);
+  assert.equal(out.items[0].metadata.name, 'nad-tutorial');
+  assert.equal(result.stdout.includes('intranet.corp'), false);
+  assert.equal(result.stdout.includes('alice@'), false);
+});
+test('an email check does not backtrack on long text without @', () => {
+  const result = spawnSync(process.execPath, [SANITIZER], {
+    cwd: join(__dirname, '..'),
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      SANITIZE_CLUSTER_TOKENS: 'api.cluster.example.com',
+      SANITIZE_NODE_TOKENS: 'worker-0',
+    },
+    input: JSON.stringify({ data: { x: 'a'.repeat(100000) }, kind: 'ConfigMap' }),
+    timeout: 2000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  // spawnSync kills the process on timeout and returns status null
+  assert.notEqual(result.status, null, 'sanitizer timed out - possible ReDoS');
+});
+
+test('an email address in an allowlisted field fails the recording', () => {
+  const result = run({
+    kind: 'ConfigMap',
+    metadata: { annotations: { description: 'contact alice@corp.example.com' } },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /email address/i);
 });
