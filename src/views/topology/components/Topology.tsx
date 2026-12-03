@@ -1,7 +1,7 @@
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 
-import { Divider, Stack, StackItem } from '@patternfly/react-core';
+import { Card, Divider, Stack, StackItem } from '@patternfly/react-core';
 import {
   GRAPH_LAYOUT_END_EVENT,
   Model,
@@ -48,7 +48,7 @@ const Topology: FC = () => {
     useState<DisplayOptionsState>(DEFAULT_DISPLAY_OPTIONS);
   const [scope, setScope] = useState<TopologyViewTypes>(TopologyViewTypes.resource);
   const [group, setGroup] = useState<TopologyGroupType>(DEFAULT_TOPOLOGY_GROUP);
-  const { onSelectNode, resources } = useTopologyContext();
+  const { nmstateAvailable, onSelectNode, resources } = useTopologyContext();
   const { advancedFilters, filterMatchType, layout, resourceTypes, searchQuery, setLayout } =
     useTopologyFilters();
   const laidOutModelRef = useRef<Model | undefined>(undefined);
@@ -233,7 +233,9 @@ const Topology: FC = () => {
     setGroup((currentGroup) => {
       if (
         String(currentGroup) === String(nextScope) ||
-        ([TopologyViewTypes.namespace, TopologyViewTypes.network].includes(nextScope) &&
+        ([TopologyViewTypes.namespace, TopologyViewTypes.network, TopologyViewTypes.node].includes(
+          nextScope,
+        ) &&
           currentGroup === TopologyGroupType.owner) ||
         (nextScope !== TopologyViewTypes.resource &&
           currentGroup === TopologyGroupType.namespaceOwner)
@@ -263,35 +265,43 @@ const Topology: FC = () => {
   );
 
   return (
-    <Stack style={{ height: '100%' }}>
-      <StackItem>
-        {toolbar}
-        <Divider />
-      </StackItem>
-      <StackItem isFilled style={{ overflow: isTableView ? 'auto' : 'hidden' }}>
-        {isTableView ? (
-          <TopologyTableView />
-        ) : (
-          <div className="networking-topology__visualization">
-            <ScopeSlider onScopeChange={handleScopeChange} scope={scope} />
-            <div className="networking-topology__canvas">
-              <VisualizationProvider controller={controller}>
-                <TopologyDrawer>
-                  <TopologyView
-                    className={classNames({ 'networking-topology--filter-active': isSearchActive })}
-                    controlBar={
-                      <ControlBar controller={controller} model={filteredTopologyModel} />
-                    }
-                  >
-                    <VisualizationSurface />
-                  </TopologyView>
-                </TopologyDrawer>
-              </VisualizationProvider>
+    <Card style={{ height: '100%' }}>
+      <Stack style={{ height: '100%' }}>
+        <StackItem>
+          {toolbar}
+          <Divider />
+        </StackItem>
+        <StackItem isFilled style={{ overflow: isTableView ? 'auto' : 'hidden' }}>
+          {isTableView ? (
+            <TopologyTableView />
+          ) : (
+            <div className="networking-topology__visualization">
+              <ScopeSlider
+                nmstateAvailable={nmstateAvailable}
+                onScopeChange={handleScopeChange}
+                scope={scope}
+              />
+              <div className="networking-topology__canvas">
+                <VisualizationProvider controller={controller}>
+                  <TopologyDrawer>
+                    <TopologyView
+                      className={classNames({
+                        'networking-topology--filter-active': isSearchActive,
+                      })}
+                      controlBar={
+                        <ControlBar controller={controller} model={filteredTopologyModel} />
+                      }
+                    >
+                      <VisualizationSurface />
+                    </TopologyView>
+                  </TopologyDrawer>
+                </VisualizationProvider>
+              </div>
             </div>
-          </div>
-        )}
-      </StackItem>
-    </Stack>
+          )}
+        </StackItem>
+      </Stack>
+    </Card>
   );
 };
 

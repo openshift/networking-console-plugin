@@ -479,6 +479,12 @@ export const resourceTypeLabel = (t: TFunction, type: ResourceType): string => {
       return t('NetworkAttachmentDefinition');
     case ResourceType.NetworkPolicy:
       return t('NetworkPolicy');
+    case ResourceType.Node:
+      return t('Node');
+    case ResourceType.NodeGroup:
+      return t('Node Group');
+    case ResourceType.NodeInterface:
+      return t('Node Interface');
     case ResourceType.Pod:
       return t('Pod');
     case ResourceType.Route:
