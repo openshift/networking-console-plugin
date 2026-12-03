@@ -20,9 +20,8 @@ import TopologyToolbar from '@views/topology/components/TopologyToolbar';
 import { useTopologyContext } from '@views/topology/context/TopologyContext';
 import useTopologyFilters from '@views/topology/hooks/useTopologyFilters';
 import useTopologyK8sModels from '@views/topology/hooks/useTopologyK8sModels';
-import { DisplayOptionsState, TopologyDisplayMode, TopologyGroupType } from '@views/topology/types';
+import { TopologyDisplayMode, TopologyGroupType } from '@views/topology/types';
 import {
-  DEFAULT_DISPLAY_OPTIONS,
   DEFAULT_TOPOLOGY_GROUP,
   GRAPH_POSITIONING_EVENT,
   NODE_POSITIONING_EVENT,
@@ -44,11 +43,10 @@ const Topology: FC = () => {
   const k8sModels = useTopologyK8sModels();
   const [controller, setController] = useState<Visualization>();
   const [displayMode, setDisplayMode] = useState<TopologyDisplayMode>(TopologyDisplayMode.graph);
-  const [displayOptions, setDisplayOptions] =
-    useState<DisplayOptionsState>(DEFAULT_DISPLAY_OPTIONS);
   const [scope, setScope] = useState<TopologyViewTypes>(TopologyViewTypes.resource);
   const [group, setGroup] = useState<TopologyGroupType>(DEFAULT_TOPOLOGY_GROUP);
-  const { nmstateAvailable, onSelectNode, resources } = useTopologyContext();
+  const { displayOptions, nmstateAvailable, onSelectNode, resources, setDisplayOptions } =
+    useTopologyContext();
   const { advancedFilters, filterMatchType, layout, resourceTypes, searchQuery, setLayout } =
     useTopologyFilters();
   const laidOutModelRef = useRef<Model | undefined>(undefined);
@@ -189,17 +187,6 @@ const Topology: FC = () => {
     scope,
   ]);
 
-  // Sync viewOptions to the controller state so CustomNode can read showLabels/compactView.
-  useEffect(() => {
-    if (!controller) return;
-    controller.setState({
-      viewOptions: {
-        compactView: displayOptions.compactView,
-        showLabels: displayOptions.showLabels,
-      },
-    });
-  }, [controller, displayOptions.compactView, displayOptions.showLabels]);
-
   useEffect(() => {
     if (!controller) return;
 
@@ -223,10 +210,6 @@ const Topology: FC = () => {
 
     return () => cancelAnimationFrame(id);
   }, [controller, layoutGraph]);
-
-  const handleDisplayOptionsChange = useCallback((options: DisplayOptionsState) => {
-    setDisplayOptions(options);
-  }, []);
 
   const handleScopeChange = useCallback((nextScope: TopologyViewTypes) => {
     setScope(nextScope);
@@ -256,7 +239,7 @@ const Topology: FC = () => {
       layout={layout}
       model={filterOptionsModel}
       onDisplayModeChange={setDisplayMode}
-      onDisplayOptionsChange={handleDisplayOptionsChange}
+      onDisplayOptionsChange={setDisplayOptions}
       onGroupChange={setGroup}
       onLayoutChange={setLayout}
       onScopeChange={handleScopeChange}
