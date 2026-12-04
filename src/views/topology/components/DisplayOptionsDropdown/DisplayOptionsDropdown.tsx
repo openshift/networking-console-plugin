@@ -143,7 +143,7 @@ const DisplayOptionsDropdown: FC<DisplayOptionsDropdownProps> = ({
       )}
     >
       <SelectList>
-        <div className="networking-topology__scope-group-row">
+        <div className="networking-topology__scope-group-row pf-v6-u-pb-sm">
           <div className="networking-topology__scope-group-item">
             <SelectGroup label={t('Scope')}>
               <div className="networking-topology__display-option-dropdown">

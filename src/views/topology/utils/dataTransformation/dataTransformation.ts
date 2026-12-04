@@ -632,12 +632,21 @@ export const generateDataModel = (
   const filteredNodes =
     selectedTypes.size === 0
       ? nodes
-      : nodes.filter(
-          (node) =>
-            // Always keep node groups to preserve Node scope functionality
-            node.data?.resourceType === ResourceType.NodeGroup ||
-            selectedTypes.has(node.data?.resourceType),
-        );
+      : (() => {
+          const selectedNodeIds = new Set(
+            nodes
+              .filter((node) => selectedTypes.has(node.data?.resourceType))
+              .map((node) => node.id),
+          );
+
+          return nodes.filter((node) => {
+            if (node.data?.resourceType !== ResourceType.NodeGroup) {
+              return selectedNodeIds.has(node.id);
+            }
+
+            return (node.children ?? []).some((childId) => selectedNodeIds.has(childId));
+          });
+        })();
   const filteredNodeIds = new Set(filteredNodes.map((node) => node.id));
   const filteredEdges =
     selectedTypes.size === 0

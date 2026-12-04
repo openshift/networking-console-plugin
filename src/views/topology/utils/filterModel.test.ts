@@ -15,11 +15,13 @@ import {
   applySearchFilter,
   countNodesByResourceType,
   isDuplicateFilter,
+  isFilterableResourceType,
   isResourceType,
   isSubsequenceMatch,
   isTopologyLayoutType,
   parseAdvancedFilters,
   parseResourceTypesParam,
+  resourceTypeLabel,
   serializeAdvancedFilters,
   serializeResourceTypesParam,
 } from './filterModel';
@@ -77,7 +79,7 @@ describe('filterModel', () => {
   });
 
   it('round-trips the resource type URL parameter', () => {
-    expect(parseResourceTypesParam('Pod,Service,Pod,bogus')).toEqual([
+    expect(parseResourceTypesParam('Pod,Service,NodeGroup,Pod,bogus')).toEqual([
       ResourceType.Pod,
       ResourceType.Service,
     ]);
@@ -87,15 +89,28 @@ describe('filterModel', () => {
     ]);
     expect(parseResourceTypesParam(null)).toEqual([]);
     expect(
-      serializeResourceTypesParam([ResourceType.Pod, ResourceType.Service, ResourceType.Pod]),
+      serializeResourceTypesParam([
+        ResourceType.Pod,
+        ResourceType.NodeGroup,
+        ResourceType.Service,
+        ResourceType.Pod,
+      ]),
     ).toBe('Pod,Service');
   });
 
   it('guards enum URL values', () => {
     expect(isResourceType('Pod')).toBe(true);
     expect(isResourceType('pod')).toBe(false);
+    expect(isFilterableResourceType(ResourceType.NodeGroup)).toBe(false);
+    expect(isFilterableResourceType(ResourceType.Pod)).toBe(true);
     expect(isTopologyLayoutType(TopologyLayoutType.Dagre)).toBe(true);
     expect(isTopologyLayoutType('dagre')).toBe(false);
+  });
+
+  it('labels node interfaces for the resource filter', () => {
+    const t = ((key: string) => key) as never;
+
+    expect(resourceTypeLabel(t, ResourceType.NodeInterface)).toBe('Node interface');
   });
 
   it('filters by resource type and prunes dangling edges', () => {

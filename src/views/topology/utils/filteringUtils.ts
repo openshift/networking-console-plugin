@@ -10,14 +10,13 @@ export const podHasSecondaryNetworks = (pod: IoK8sApiCoreV1Pod): boolean =>
   getPodNetworkAttachments(pod).length > 0;
 
 export const vmHasSecondaryNetworks = (vm: V1VirtualMachine): boolean => {
-  // TODO Check logic
-  // const networks = getNetworks(vm);
-  // return networks.some((network) => network.multus?.networkName);
   const interfaces = getInterfaces(vm);
-  return (
-    interfaces?.some((iface) => iface?.binding?.name === L2_BRIDGE_BINDING_NAME) ||
-    getNetworks(vm)?.length > 1
+  const hasL2BridgeBinding = interfaces.some(
+    (iface) => iface?.binding?.name === L2_BRIDGE_BINDING_NAME,
   );
+  const hasMultusNetwork = getNetworks(vm).some((network) => Boolean(network.multus?.networkName));
+
+  return hasL2BridgeBinding || hasMultusNetwork;
 };
 
 /**

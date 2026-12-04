@@ -11,6 +11,7 @@ import {
 } from '@patternfly/react-topology';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
 import TopologyLegend from '@views/topology/components/TopologyLegend';
+import { fitAfterLayout } from '@views/topology/utils/visualizationUtils';
 
 type ControlBarProps = {
   controller: Controller;
@@ -39,6 +40,7 @@ const ControlBar: FC<ControlBarProps> = ({ controller, model }) => {
           legendTip: t('Legend'),
           resetViewCallback: action(() => {
             controller.getGraph().reset();
+            fitAfterLayout(controller);
             controller.getGraph().layout();
           }),
           zoomInCallback: action(() => {

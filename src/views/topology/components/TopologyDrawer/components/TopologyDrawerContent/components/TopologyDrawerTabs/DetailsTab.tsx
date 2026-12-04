@@ -31,8 +31,16 @@ import { getNetwork, getUDNConditions } from '@utils/resources/udns/selectors';
 import { ClusterUserDefinedNetworkKind, UserDefinedNetworkKind } from '@utils/resources/udns/types';
 import { getInterfaces, getNetworks, getVMStatus } from '@utils/resources/vm/selectors';
 import { getPodPhase } from '@views/services/details/tabs/pods/utils';
-import { SelectedNodeData, useTopologyContext } from '@views/topology/context/TopologyContext';
+import { isTopologyDrawerFallbackResource } from '@views/topology/components/TopologyDrawer/utils/drawerUtils';
+import {
+  isNodeInterfaceSelected,
+  SelectedNodeData,
+  useTopologyContext,
+} from '@views/topology/context/TopologyContext';
 import { NetworkTopologyResources } from '@views/topology/hooks/useNetworkTopologyResources';
+
+import FallbackDetailsTab from './FallbackDetailsTab';
+import NodeInterfaceDetailsTab from './NodeInterfaceDetailsTab';
 
 const getResourceDetails = (
   selectedNode: SelectedNodeData,
@@ -153,6 +161,8 @@ const DetailsTab: FC = () => {
   const { resources, selectedNode } = useTopologyContext();
 
   if (!selectedNode) return null;
+  if (isNodeInterfaceSelected(selectedNode)) return <NodeInterfaceDetailsTab />;
+  if (isTopologyDrawerFallbackResource(selectedNode.resourceType)) return <FallbackDetailsTab />;
 
   const { resource } = selectedNode;
   const resourceNamespace = getNamespace(resource);

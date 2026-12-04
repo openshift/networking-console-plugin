@@ -22,6 +22,19 @@ export const getCorrelatedEnactment = (
   );
 };
 
+export const getNodeInterfaceEnactment = (
+  enactments: NodeNetworkConfigurationEnactmentKind[],
+  nodeName: string | undefined,
+  interfaceName: string,
+): NodeNetworkConfigurationEnactmentKind | undefined =>
+  enactments.find(
+    (enactment) =>
+      enactment.metadata?.ownerReferences?.some((reference) => reference.name === nodeName) &&
+      enactment.status?.desiredState?.interfaces?.some(
+        (configuredInterface) => configuredInterface.name === interfaceName,
+      ),
+  );
+
 /**
  * Get interfaces configured by an enactment that exist in the node state
  */

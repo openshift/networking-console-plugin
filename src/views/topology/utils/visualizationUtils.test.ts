@@ -1,9 +1,11 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import type { Controller } from '@patternfly/react-topology';
 import { Model, Visualization } from '@patternfly/react-topology';
 
-import { clearRemovedSelection, elementIds } from './visualizationUtils';
+import { clearRemovedSelection, elementIds, fitAfterLayout } from './visualizationUtils';
 
 jest.mock('@patternfly/react-topology', () => ({
+  GRAPH_LAYOUT_END_EVENT: 'graph-layout-end',
   SELECTION_EVENT: 'selection-change',
 }));
 
@@ -18,6 +20,28 @@ const model = {
 } as unknown as Model;
 
 describe('visualizationUtils', () => {
+  it('fits the graph once after its layout completes', () => {
+    const fit = jest.fn();
+    const beforeFit = jest.fn();
+    const controller = {
+      addEventListener: jest.fn(),
+      getGraph: jest.fn().mockReturnValue({ fit }),
+      removeEventListener: jest.fn(),
+    };
+
+    fitAfterLayout(controller as unknown as Controller, 40, beforeFit);
+
+    const layoutEndListener = controller.addEventListener.mock.calls[0][1] as () => void;
+    layoutEndListener();
+
+    expect(controller.removeEventListener).toHaveBeenCalledWith(
+      'graph-layout-end',
+      layoutEndListener,
+    );
+    expect(beforeFit.mock.invocationCallOrder[0]).toBeLessThan(fit.mock.invocationCallOrder[0]);
+    expect(fit).toHaveBeenCalledWith(40);
+  });
+
   it('collects graph, node and edge ids', () => {
     expect(elementIds(model)).toEqual(new Set(['graph', 'nad-1', 'nad-1-pod-1', 'pod-1']));
   });

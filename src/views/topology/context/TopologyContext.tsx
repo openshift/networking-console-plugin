@@ -1,5 +1,6 @@
 import React, { createContext, FC, PropsWithChildren, useContext, useMemo, useState } from 'react';
 
+import { NodeNetworkConfigurationInterface } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
 import { K8sResourceCommon } from '@openshift-console/dynamic-plugin-sdk';
 import { Node } from '@patternfly/react-topology';
 import { ALL_NAMESPACES_KEY } from '@utils/constants';
@@ -8,9 +9,16 @@ import { DisplayOptionsState } from '@views/topology/types';
 import { DEFAULT_DISPLAY_OPTIONS, ResourceType } from '@views/topology/utils/constants';
 
 export type SelectedNodeData = {
+  isDerivedFromPolicy?: boolean;
+  nodeName?: string;
   resource: K8sResourceCommon;
   resourceType: ResourceType;
 };
+
+export const isNodeInterfaceSelected = (
+  selectedNode: SelectedNodeData,
+): selectedNode is { resource: NodeNetworkConfigurationInterface } & SelectedNodeData =>
+  selectedNode.resourceType === ResourceType.NodeInterface;
 
 type TopologyContextType = {
   activeNamespace: string;
@@ -61,6 +69,8 @@ export const TopologyContextProvider: FC<PropsWithChildren<TopologyContextProvid
     const data = node.getData();
     if (data?.resource && data?.resourceType) {
       setSelectedNode({
+        isDerivedFromPolicy: data.isDerivedFromPolicy,
+        nodeName: data.nodeName,
         resource: data.resource,
         resourceType: data.resourceType,
       });

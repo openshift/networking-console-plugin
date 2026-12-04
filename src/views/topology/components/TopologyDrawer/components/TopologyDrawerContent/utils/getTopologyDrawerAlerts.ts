@@ -2,6 +2,7 @@ import { TFunction } from 'i18next';
 
 import { getConfigAsJSON, getType } from '@utils/resources/nads/selectors';
 import { NetworkAttachmentDefinitionKind } from '@utils/resources/nads/types';
+import { getNodeInterfaceEnactment } from '@utils/resources/nmstate/NodeNetworkConfigurationEnactments/selectors';
 import { NETWORK_ALLOCATION_SUCCEEDED, NETWORK_CREATED } from '@utils/resources/udns/constants';
 import { getCUDNNamespaceNames } from '@utils/resources/udns/helper';
 import { getUDNConditions } from '@utils/resources/udns/selectors';
@@ -10,7 +11,7 @@ import {
   UDNCondition,
   UserDefinedNetworkKind,
 } from '@utils/resources/udns/types';
-import { SelectedNodeData } from '@views/topology/context/TopologyContext';
+import { isNodeInterfaceSelected, SelectedNodeData } from '@views/topology/context/TopologyContext';
 import { NetworkTopologyResources } from '@views/topology/hooks/useNetworkTopologyResources';
 import { ResourceType } from '@views/topology/utils/constants';
 
@@ -110,6 +111,48 @@ const getNADAlerts = (
   return [];
 };
 
+const getNodeInterfaceAlerts = (
+  selectedNode: SelectedNodeData,
+  resources: NetworkTopologyResources | undefined,
+  t: TFunction,
+): TopologyDrawerAlert[] => {
+  if (!isNodeInterfaceSelected(selectedNode)) return [];
+
+  const alerts: TopologyDrawerAlert[] = [];
+  if (selectedNode.resource.state.toLowerCase() === 'down')
+    alerts.push({
+      key: 'node-interface-down',
+      message: t('The interface is currently down.'),
+      title: t('Interface is down'),
+      variant: 'danger',
+    });
+
+  if (!resources) return alerts;
+
+  const enactment = getNodeInterfaceEnactment(
+    resources.nodeNetworkConfigurationEnactments,
+    selectedNode.nodeName,
+    selectedNode.resource.name,
+  );
+  const failedCondition = enactment?.status?.conditions?.find(
+    (condition) => condition.status === 'True' && ['Aborted', 'Failing'].includes(condition.type),
+  );
+
+  if (!failedCondition) return alerts;
+
+  alerts.push({
+    key: `nmstate-enactment-${failedCondition.type}`,
+    message: getConditionMessage(
+      failedCondition,
+      t('Check the resource conditions for more information.'),
+    ),
+    title: t(failedCondition.type),
+    variant: 'danger',
+  });
+
+  return alerts;
+};
+
 export const getTopologyDrawerAlerts = (
   selectedNode: SelectedNodeData,
   resources: NetworkTopologyResources | undefined,
@@ -118,6 +161,8 @@ export const getTopologyDrawerAlerts = (
   switch (selectedNode.resourceType) {
     case ResourceType.NetworkAttachmentDefinition:
       return getNADAlerts(selectedNode.resource as NetworkAttachmentDefinitionKind, t);
+    case ResourceType.NodeInterface:
+      return getNodeInterfaceAlerts(selectedNode, resources, t);
     case ResourceType.UserDefinedNetwork:
     case ResourceType.ClusterUserDefinedNetwork:
       return getUDNAlerts(selectedNode, resources, t);

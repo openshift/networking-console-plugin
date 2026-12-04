@@ -17,9 +17,12 @@ import {
 import {
   K8sResourceCommon,
   useActiveNamespace,
+  useFlag,
+  useK8sWatchResource,
   useK8sWatchResources,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { ALL_NAMESPACES_KEY } from '@utils/constants';
+import { FLAG_KUBEVIRT } from '@utils/flags/consts';
 import useProjects from '@utils/hooks/useProjects/useProjects';
 import {
   ClusterUserDefinedNetworkModelGroupVersionKind,
@@ -58,6 +61,7 @@ type UseNetworkTopologyResourcesResult = {
 const useNetworkTopologyResources = (): UseNetworkTopologyResourcesResult => {
   const [activeNamespace] = useActiveNamespace();
   const [projects, projectsLoaded] = useProjects();
+  const kubevirtEnabled = useFlag(FLAG_KUBEVIRT);
 
   const namespaceProperties = {
     ...(activeNamespace !== ALL_NAMESPACES_KEY && { namespace: activeNamespace }),
@@ -106,18 +110,25 @@ const useNetworkTopologyResources = (): UseNetworkTopologyResourcesResult => {
       isList: true,
       ...namespaceProperties,
     },
-    virtualMachines: {
-      groupVersionKind: modelToGroupVersionKind(VirtualMachineModel),
-      isList: true,
-      ...namespaceProperties,
-    },
   });
+  const [virtualMachinesData, virtualMachinesLoaded, virtualMachinesLoadError] =
+    useK8sWatchResource<V1VirtualMachine[]>(
+      kubevirtEnabled
+        ? {
+            groupVersionKind: modelToGroupVersionKind(VirtualMachineModel),
+            isList: true,
+            ...namespaceProperties,
+          }
+        : null,
+    );
 
   const loaded =
-    Object.values(watchedResources).every((resource) => resource.loaded) && projectsLoaded;
-  const loadError = Object.values(watchedResources).find(
-    (resource) => resource.loadError?.loadError,
-  );
+    Object.values(watchedResources).every((resource) => resource.loaded) &&
+    projectsLoaded &&
+    (!kubevirtEnabled || virtualMachinesLoaded);
+  const loadError =
+    Object.values(watchedResources).find((resource) => resource.loadError?.loadError) ??
+    (kubevirtEnabled ? virtualMachinesLoadError : undefined);
 
   const filteredPods = useMemo(() => {
     const pods = (watchedResources.pods.data ?? []) as IoK8sApiCoreV1Pod[];
@@ -125,9 +136,11 @@ const useNetworkTopologyResources = (): UseNetworkTopologyResourcesResult => {
   }, [watchedResources.pods.data]);
 
   const filteredVMs = useMemo(() => {
-    const vms = (watchedResources.virtualMachines.data ?? []) as V1VirtualMachine[];
+    if (!kubevirtEnabled) return [];
+
+    const vms = virtualMachinesData ?? [];
     return vms.filter(vmHasSecondaryNetworks);
-  }, [watchedResources.virtualMachines.data]);
+  }, [kubevirtEnabled, virtualMachinesData]);
 
   const resources: NetworkTopologyResources = {
     clusterUserDefinedNetworks: watchedResources.clusterUserDefinedNetworks

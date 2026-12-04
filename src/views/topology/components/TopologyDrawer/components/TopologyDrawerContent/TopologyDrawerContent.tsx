@@ -12,6 +12,7 @@ const TopologyDrawerContent: FC = () => {
     <TopologyDrawerContentPanel
       onClose={() => onSelectNode(null)}
       resource={selectedNode.resource}
+      resourceType={selectedNode.resourceType}
     />
   );
 };

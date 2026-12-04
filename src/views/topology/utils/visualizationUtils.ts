@@ -1,4 +1,26 @@
-import { Model, SELECTION_EVENT, Visualization } from '@patternfly/react-topology';
+import type { Controller } from '@patternfly/react-topology';
+import {
+  GRAPH_LAYOUT_END_EVENT,
+  Model,
+  SELECTION_EVENT,
+  Visualization,
+} from '@patternfly/react-topology';
+
+export const fitAfterLayout = (
+  controller: Controller,
+  padding = 40,
+  beforeFit?: () => void,
+): (() => void) => {
+  const fitOnceAfterLayout = () => {
+    controller.removeEventListener(GRAPH_LAYOUT_END_EVENT, fitOnceAfterLayout);
+    beforeFit?.();
+    controller.getGraph().fit(padding);
+  };
+
+  controller.addEventListener(GRAPH_LAYOUT_END_EVENT, fitOnceAfterLayout);
+
+  return () => controller.removeEventListener(GRAPH_LAYOUT_END_EVENT, fitOnceAfterLayout);
+};
 
 export const elementIds = (model: Model): Set<string> => {
   const ids = new Set<string>();
