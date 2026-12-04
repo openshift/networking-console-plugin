@@ -22,8 +22,8 @@ export const TopologyExtensions: EncodedExtension[] = [
       href: 'networking-topology',
       id: 'network-configuration-topology',
       insertBefore: 'services',
-      // t('Configuration Topology')
-      name: '%plugin__networking-console-plugin~Configuration Topology%',
+      // t('Network Configuration')
+      name: '%plugin__networking-console-plugin~Network Configuration%',
       perspective: 'admin',
       prefixNamespaced: true,
       section: 'networking',
