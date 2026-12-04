@@ -498,6 +498,7 @@
   "No peer groups discovered": "未发现对等组",
   "No physical networks found": "No physical networks found",
   "No physical networks match the search.": "No physical networks match the search.",
+  "No pods matching the provided labels": "No pods matching the provided labels",
   "No pods matching the provided labels in the current namespace": "当前命名空间中没有与提供的标签相匹配的 pod",
   "No Pods or virtual machines currently use this network.": "No Pods or virtual machines currently use this network.",
   "No projects matched": "没有匹配的项目",
