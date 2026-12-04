@@ -23,7 +23,12 @@ jobs:
       BRIDGE_E2E_BROWSER_NAME: electron
       HIDE_XHR: 'true'
       TEST_NS: cy-test-ns
+      NAD_NS: nad-test-ns
       UDN_NS: udn-test-ns
+      EMPTY_NS: empty-test-ns
+      CUDN_NS: cudn-test-ns
+      TOPO_NS: topo-test-ns
+      LOCALNET_NS: localnet-test-ns
 
     steps:
       - name: Check CONSOLE_URL secret
@@ -59,6 +64,16 @@ jobs:
 
       - name: Run E2E tests
         if: steps.check.outputs.run == 'true'
+        # plugins/index.ts reads namespace overrides through the CYPRESS_ prefix
+        # only; the `env` context is available here but not in a job-level env block.
+        env:
+          CYPRESS_TEST_NS: ${{ env.TEST_NS }}
+          CYPRESS_NAD_NS: ${{ env.NAD_NS }}
+          CYPRESS_UDN_NS: ${{ env.UDN_NS }}
+          CYPRESS_EMPTY_NS: ${{ env.EMPTY_NS }}
+          CYPRESS_CUDN_NS: ${{ env.CUDN_NS }}
+          CYPRESS_TOPO_NS: ${{ env.TOPO_NS }}
+          CYPRESS_LOCALNET_NS: ${{ env.LOCALNET_NS }}
         run: npm run test-e2e
 
       - name: Upload test artifacts
