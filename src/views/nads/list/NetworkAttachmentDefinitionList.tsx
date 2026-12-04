@@ -1,5 +1,6 @@
 import React, { FC } from 'react';
 import { useNavigate } from 'react-router';
+import { isEmpty } from 'lodash';
 
 import {
   NetworkAttachmentDefinitionModel,
@@ -23,7 +24,6 @@ import { SHARED_DEFAULT_PATH_NEW_RESOURCE_FORM } from '@utils/constants/ui';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
 import { NetworkAttachmentDefinitionKind } from '@utils/resources/nads/types';
 import { getResourceURL, resourcePathFromModel } from '@utils/resources/shared';
-import { isEmpty } from '@utils/utils';
 
 import NADListEmpty from './components/NADListEmpty/NADListEmpty';
 import NADsRow from './components/NADsRow/NADsRow';

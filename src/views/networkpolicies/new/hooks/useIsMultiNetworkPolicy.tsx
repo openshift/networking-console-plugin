@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router';
+import { isEmpty } from 'lodash';
 
 import { MultiNetworkPolicyModel } from '@utils/models';
-import { isEmpty } from '@utils/utils';
 
 const useIsMultiNetworkPolicy = () => {
   const location = useLocation();

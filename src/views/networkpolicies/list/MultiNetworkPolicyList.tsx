@@ -1,4 +1,5 @@
 import React, { FC } from 'react';
+import { isEmpty } from 'lodash';
 
 import { modelToGroupVersionKind } from '@kubevirt-ui-ext/kubevirt-api/console';
 import type { IoK8sApiNetworkingV1NetworkPolicy } from '@kubevirt-ui-ext/kubevirt-api/kubernetes';
@@ -18,7 +19,7 @@ import usePagination from '@utils/hooks/usePagination/usePagination';
 import { paginationDefaultValues } from '@utils/hooks/usePagination/utils/constants';
 import { MultiNetworkPolicyModel } from '@utils/models';
 import { getResourceURL } from '@utils/resources/shared';
-import { isAllNamespaces, isEmpty } from '@utils/utils';
+import { isAllNamespaces } from '@utils/utils';
 
 import NetworkPolicyEmptyState from './components/NetworkPolicyEmptyState';
 import NetworkPolicyRow from './components/NetworkPolicyRow';

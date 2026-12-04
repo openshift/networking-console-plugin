@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router';
 
 import { ActionGroup, Alert, AlertVariant, Button, ButtonVariant } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 type RouteFormActionsProps = {
   apiError: Error;
@@ -20,7 +19,7 @@ const RouteFormActions: FC<RouteFormActionsProps> = ({ apiError, isCreationForm 
 
   return (
     <>
-      {!isEmpty(apiError) && (
+      {apiError && (
         <Alert isInline title={t('Error')} variant={AlertVariant.danger}>
           {apiError?.message}
         </Alert>

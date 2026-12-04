@@ -1,10 +1,10 @@
 import React, { FC, useState } from 'react';
+import { isEmpty } from 'lodash';
 
 import { modelToGroupVersionKind, NamespaceModel } from '@kubevirt-ui-ext/kubevirt-api/console';
 import { ResourceLink } from '@openshift-console/dynamic-plugin-sdk';
 import { Button, ButtonVariant, Skeleton } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import { SHOW_MAX_ITEMS } from './constants';
 

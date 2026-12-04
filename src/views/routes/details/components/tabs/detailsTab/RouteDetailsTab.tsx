@@ -1,7 +1,7 @@
 import React, { FC } from 'react';
+import { isEmpty } from 'lodash';
 
 import { RouteKind } from '@utils/types';
-import { isEmpty } from '@utils/utils';
 import NoRouteStatus from '@views/routes/details/components/tabs/detailsTab/components/NoRouteStatus';
 import IngressStatusSection from '@views/routes/details/components/tabs/detailsTab/components/RouteIngressStatusSection/IngressStatusSection';
 import TrafficSection from '@views/routes/details/components/tabs/detailsTab/components/TrafficSection/TrafficSection';

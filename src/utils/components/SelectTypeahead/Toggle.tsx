@@ -7,6 +7,7 @@ import React, {
   RefObject,
   SetStateAction,
 } from 'react';
+import { isEmpty } from 'lodash';
 
 import {
   Button,
@@ -20,7 +21,6 @@ import {
 } from '@patternfly/react-core';
 import { TimesIcon } from '@patternfly/react-icons';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import { handleMenuArrowKeys } from './utils';
 

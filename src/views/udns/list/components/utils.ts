@@ -1,3 +1,5 @@
+import { isEmpty } from 'lodash';
+
 import { ClusterUserDefinedNetworkModel, UserDefinedNetworkModel } from '@utils/models';
 import { getName, getNamespace } from '@utils/resources/shared';
 import { FIXED_PRIMARY_UDN_NAME, LAYER2_TOPOLOGY } from '@utils/resources/udns/constants';
@@ -6,7 +8,7 @@ import {
   UserDefinedNetworkKind,
   UserDefinedNetworkRole,
 } from '@utils/resources/udns/types';
-import { generateName, isEmpty } from '@utils/utils';
+import { generateName } from '@utils/utils';
 
 import { UDNForm } from './constants';
 

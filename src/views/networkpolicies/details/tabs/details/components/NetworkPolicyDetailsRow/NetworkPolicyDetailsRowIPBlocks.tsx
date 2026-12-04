@@ -1,9 +1,9 @@
 import React, { FC } from 'react';
+import { isEmpty } from 'lodash';
 
 import { BlueInfoCircleIcon } from '@openshift-console/dynamic-plugin-sdk';
 import { Tooltip } from '@patternfly/react-core';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import { IPBlock } from '../../utils/types';
 

@@ -1,8 +1,9 @@
+import { isEmpty } from 'lodash';
+
 import { K8sResourceCommon, Selector } from '@openshift-console/dynamic-plugin-sdk';
 import { t } from '@utils/hooks/useNetworkingTranslation';
 import { selectorToK8s } from '@utils/models';
 import { getName } from '@utils/resources/shared';
-import { isEmpty } from '@utils/utils';
 
 export const ALLOWED_SELECTOR = /^([A-Za-z0-9][-A-Za-z0-9_/.]*)?[A-Za-z0-9]$/;
 export const LABEL_FILTER_QUERY_PARAM_SEPARATOR = ',';

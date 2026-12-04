@@ -1,9 +1,9 @@
 import React, { ChangeEvent, FC, InputHTMLAttributes, useEffect, useRef, useState } from 'react';
 import TagsInput from 'react-tagsinput';
 import classNames from 'classnames';
+import { isEmpty } from 'lodash';
 
 import { Label as PfLabel } from '@patternfly/react-core';
-import { isEmpty } from '@utils/utils';
 
 import { cleanSelectorStr, cleanTags, isTagValid } from './selectorUtils';
 

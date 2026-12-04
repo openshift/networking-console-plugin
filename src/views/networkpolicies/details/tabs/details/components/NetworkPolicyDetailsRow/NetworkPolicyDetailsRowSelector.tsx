@@ -1,9 +1,9 @@
 import React, { FC } from 'react';
+import { isEmpty } from 'lodash';
 
 import MutedText from '@utils/components/MutedText/MutedText';
 import { Selector } from '@utils/components/Selector/Selector';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
-import { isEmpty } from '@utils/utils';
 
 import { ConsolidatedRow } from '../../utils/types';
 

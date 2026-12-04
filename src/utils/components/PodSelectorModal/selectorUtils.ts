@@ -1,5 +1,6 @@
+import { isEmpty } from 'lodash';
+
 import { Operator, Selector } from '@openshift-console/dynamic-plugin-sdk';
-import { isEmpty } from '@utils/utils';
 
 import { selectorToString } from '../Selector/utilts';
 

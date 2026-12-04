@@ -1,4 +1,5 @@
 import React, { FC, useMemo } from 'react';
+import { isEmpty } from 'lodash';
 
 import {
   modelToGroupVersionKind,
@@ -10,7 +11,6 @@ import { Alert, AlertVariant, Label, TreeView, TreeViewDataItem } from '@pattern
 import Loading from '@utils/components/Loading/Loading';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
 import { getNamespace, resourceListPathFromModel } from '@utils/resources/shared';
-import { isEmpty } from '@utils/utils';
 import { labelsFilterQuery, matchedNamespaces, MAX_PREVIEW_RESOURCES } from '@utils/utils/selector';
 
 import useNetworkPolicyPodPreviewData from './hooks/useNetworkPolicyPodPreviewData';

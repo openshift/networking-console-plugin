@@ -1,4 +1,5 @@
 import { TFunction } from 'i18next';
+import { isEmpty } from 'lodash';
 
 import { NetworkAttachmentDefinitionModel } from '@kubevirt-ui-ext/kubevirt-api/console';
 import { k8sCreate } from '@openshift-console/dynamic-plugin-sdk';
@@ -12,7 +13,7 @@ import {
   RESOURCE_NAME_ANNOTATION,
 } from '@utils/resources/nads/types';
 import { getName } from '@utils/resources/shared';
-import { isEmpty, networkConsole } from '@utils/utils';
+import { networkConsole } from '@utils/utils';
 
 import { DEFAULT_MTU } from './constants';
 import { NetworkAttachmentDefinitionFormInput, NetworkTypeKeys, ovnK8sTopologyKeys } from './types';

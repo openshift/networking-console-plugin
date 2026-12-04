@@ -13,8 +13,8 @@ import { SYSTEM_NAMESPACES, SYSTEM_NAMESPACES_PREFIX } from './constants';
 
 export const networkConsole = console;
 
-export const isEmpty = (obj) =>
-  [Array, Object].includes((obj || {}).constructor) && !Object.entries(obj || {}).length;
+/* RFC 6902 JSON Pointer escaping: `~` first, then `/`. */
+export const patchSafeKey = (key: string): string => key.replace(/~/g, '~0').replace(/\//g, '~1');
 
 export const generateName = (prefix: string): string => {
   return `${prefix}-${uniqueNamesGenerator({

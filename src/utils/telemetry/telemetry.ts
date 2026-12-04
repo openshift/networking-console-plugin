@@ -1,6 +1,7 @@
+import { isEmpty } from 'lodash';
+
 import { K8sResourceCommon } from '@openshift-console/dynamic-plugin-sdk';
 import { getSegmentAnalytics } from '@openshift-console/dynamic-plugin-sdk-internal';
-import { isEmpty } from '@utils/utils';
 import { networkConsole } from '@utils/utils/helpers';
 
 import { CUDN_CREATED, CUDN_MATCH_LABELS_USED, NAD_CREATED, UDN_CREATED } from './constants';

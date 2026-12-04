@@ -39,7 +39,45 @@ cudn_owner() {
     true
 }
 
+ns_owner() {
+  oc get -n "$NS" "$1" "$2" -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}' 2>/dev/null || true
+}
+
+owned_or_absent() {
+  local kind="$1" name="$2" action="$3"
+  if oc get -n "$NS" "$kind" "$name" >/dev/null 2>&1; then
+    if [ "$(ns_owner "$kind" "$name")" != "$MANAGED_BY_VALUE" ]; then
+      echo "refusing to $action $kind/$name: missing $MANAGED_BY_LABEL=$MANAGED_BY_VALUE" >&2
+      return 1
+    fi
+  fi
+}
+
+guard_namespaced_ownership() {
+  local action="$1"
+  local failed=0
+  for spec in \
+    "pod/web-1" "pod/web-2" "pod/other-1" \
+    "service/web" "service/cluster-ip" "service/headless" "service/node-port" \
+    "service/load-balancer" "service/external-name" "service/healthy" "service/degraded" "service/down" \
+    "${NAD}/network-bridge" "${NAD}/other-nad" \
+    "${UDN}/udn-layer2" "${UDN}/udn-layer3" \
+    "ingress/shop" "ingress/no-rules" \
+    "route/shop" "route/draft" \
+    "networkpolicy/deny-all" "networkpolicy/allow-web" \
+    "endpointslice/healthy-1" "endpointslice/degraded-1" "endpointslice/down-1" \
+    "virtualmachine/vm-plain" "virtualmachine/vm-qualified" "virtualmachine/vm-other" "virtualmachine/vm-detached"; do
+    local kind="${spec%%/*}" name="${spec#*/}"
+    owned_or_absent "$kind" "$name" "$action" || failed=1
+  done
+  return $failed
+}
+
 cleanup() {
+  if ! guard_namespaced_ownership "delete"; then
+    echo "cleanup aborted: one or more namespaced objects are not owned by $MANAGED_BY_LABEL=$MANAGED_BY_VALUE" >&2
+    return 1
+  fi
   oc delete -n "$NS" --ignore-not-found \
     pod/web-1 pod/web-2 pod/other-1 \
     service/web service/cluster-ip service/headless service/node-port \
@@ -73,6 +111,12 @@ if oc get "$CUDN" >/dev/null 2>&1 && [ "$(cudn_owner)" != "$MANAGED_BY_VALUE" ];
   exit 1
 fi
 
+if ! guard_namespaced_ownership "apply"; then
+  echo "refusing to seed: one or more namespaced objects exist without $MANAGED_BY_LABEL=$MANAGED_BY_VALUE" >&2
+  exit 1
+fi
+
+
 # The namespace carries audit/warn PodSecurity labels only, so the pause pods
 # below are admitted. Health states use manually managed EndpointSlices on
 # selector-less Services, which keeps the fixture deterministic.
@@ -82,6 +126,8 @@ kind: Service
 metadata:
   name: web
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   selector:
     app: web
@@ -97,6 +143,7 @@ metadata:
   name: web-1
   namespace: ${NS}
   labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
     app: web
 spec:
   containers:
@@ -111,6 +158,7 @@ metadata:
   name: web-2
   namespace: ${NS}
   labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
     app: web
 spec:
   containers:
@@ -125,6 +173,7 @@ metadata:
   name: other-1
   namespace: ${NS}
   labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
     app: other
 spec:
   containers:
@@ -136,6 +185,8 @@ kind: NetworkAttachmentDefinition
 metadata:
   name: network-bridge
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
   annotations:
     description: Recorded bridge network
 spec:
@@ -146,6 +197,8 @@ kind: NetworkAttachmentDefinition
 metadata:
   name: other-nad
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   config: '{"cniVersion":"0.3.1","name":"other-nad","type":"bridge","bridge":"br1","vlan":301}'
 ---
@@ -154,6 +207,8 @@ kind: UserDefinedNetwork
 metadata:
   name: udn-layer2
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   topology: Layer2
   layer2:
@@ -166,6 +221,8 @@ kind: UserDefinedNetwork
 metadata:
   name: udn-layer3
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   topology: Layer3
   layer3:
@@ -197,6 +254,8 @@ kind: Ingress
 metadata:
   name: shop
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   rules:
     - host: shop.example.com
@@ -225,6 +284,8 @@ kind: Ingress
 metadata:
   name: no-rules
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   defaultBackend:
     service:
@@ -237,6 +298,8 @@ kind: Route
 metadata:
   name: shop
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   host: shop.example.com
   to:
@@ -251,6 +314,8 @@ kind: Route
 metadata:
   name: draft
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   to:
     kind: Service
@@ -262,6 +327,8 @@ kind: NetworkPolicy
 metadata:
   name: deny-all
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   podSelector: {}
   policyTypes:
@@ -272,6 +339,8 @@ kind: NetworkPolicy
 metadata:
   name: allow-web
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   podSelector:
     matchLabels:
@@ -289,6 +358,8 @@ kind: Service
 metadata:
   name: cluster-ip
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   selector:
     app: cluster-ip
@@ -301,6 +372,8 @@ kind: Service
 metadata:
   name: headless
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   clusterIP: None
   selector:
@@ -314,6 +387,8 @@ kind: Service
 metadata:
   name: node-port
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   type: NodePort
   selector:
@@ -328,6 +403,8 @@ kind: Service
 metadata:
   name: load-balancer
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   type: LoadBalancer
   selector:
@@ -341,6 +418,8 @@ kind: Service
 metadata:
   name: external-name
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   type: ExternalName
   externalName: example.com
@@ -352,6 +431,8 @@ kind: Service
 metadata:
   name: healthy
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   ports:
     - port: 80
@@ -361,6 +442,8 @@ kind: Service
 metadata:
   name: degraded
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   ports:
     - port: 80
@@ -370,6 +453,8 @@ kind: Service
 metadata:
   name: down
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   ports:
     - port: 80
@@ -380,6 +465,7 @@ metadata:
   name: healthy-1
   namespace: ${NS}
   labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
     kubernetes.io/service-name: healthy
 addressType: IPv4
 endpoints:
@@ -402,6 +488,7 @@ metadata:
   name: degraded-1
   namespace: ${NS}
   labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
     kubernetes.io/service-name: degraded
 addressType: IPv4
 endpoints:
@@ -424,6 +511,7 @@ metadata:
   name: down-1
   namespace: ${NS}
   labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
     kubernetes.io/service-name: down
 addressType: IPv4
 endpoints:
@@ -445,6 +533,8 @@ kind: VirtualMachine
 metadata:
   name: vm-plain
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   running: false
   template:
@@ -470,6 +560,8 @@ kind: VirtualMachine
 metadata:
   name: vm-qualified
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   running: false
   template:
@@ -495,6 +587,8 @@ kind: VirtualMachine
 metadata:
   name: vm-other
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   running: false
   template:
@@ -520,6 +614,8 @@ kind: VirtualMachine
 metadata:
   name: vm-detached
   namespace: ${NS}
+  labels:
+    ${MANAGED_BY_LABEL}: ${MANAGED_BY_VALUE}
 spec:
   running: false
   template:

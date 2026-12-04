@@ -1,4 +1,5 @@
 import React, { FC, useMemo } from 'react';
+import { isEmpty } from 'lodash';
 
 import { modelToGroupVersionKind } from '@kubevirt-ui-ext/kubevirt-api/console';
 import { K8sModel, ResourceIcon } from '@openshift-console/dynamic-plugin-sdk';
@@ -6,7 +7,6 @@ import { Alert, AlertVariant, Label, List, ListItem } from '@patternfly/react-co
 import Loading from '@utils/components/Loading/Loading';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
 import { getName, getNamespace, resourceListPathFromModel } from '@utils/resources/shared';
-import { isEmpty } from '@utils/utils';
 import { labelsFilterQuery, MAX_PREVIEW_RESOURCES } from '@utils/utils/selector';
 
 import useSelectorPreviewData from './hooks/useSelectorPreviewData';

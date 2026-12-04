@@ -22,7 +22,7 @@ import { getName, getResourceURL } from '@utils/resources/shared';
 import CreateProjectModalForm from './components/CreateProjectModalForm';
 import { initialFormState } from './constants';
 import { CreateProjectModalFormState, NETWORK_TYPE } from './types';
-import { patchClusterUDN } from './utils';
+import { getClusterUDNSelectorError, patchClusterUDN } from './utils';
 
 import './CreateProjectModal.scss';
 
@@ -49,6 +49,14 @@ const CreateProjectModal: FC<{
 
   const create = async (formData: CreateProjectModalFormState) => {
     const { clusterUDN, networkType, project, udn } = formData;
+
+    if (networkType === NETWORK_TYPE.CLUSTER_UDN) {
+      const selectorError = getClusterUDNSelectorError(clusterUDN, getName(project), t);
+      if (selectorError) {
+        setErrorMessage(selectorError);
+        return;
+      }
+    }
 
     try {
       const projectCreated = await k8sCreate({ data: project, model: ProjectRequestModel });

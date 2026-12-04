@@ -1,4 +1,5 @@
 import React, { FC } from 'react';
+import { isEmpty } from 'lodash';
 
 import { modelToGroupVersionKind, NetworkPolicyModel } from '@kubevirt-ui-ext/kubevirt-api/console';
 import type { IoK8sApiNetworkingV1NetworkPolicy } from '@kubevirt-ui-ext/kubevirt-api/kubernetes';
@@ -19,7 +20,6 @@ import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation'
 import usePagination from '@utils/hooks/usePagination/usePagination';
 import { paginationDefaultValues } from '@utils/hooks/usePagination/utils/constants';
 import { getResourceURL } from '@utils/resources/shared';
-import { isEmpty } from '@utils/utils';
 
 import NetworkPolicyEmptyState from './components/NetworkPolicyEmptyState';
 import NetworkPolicyRow from './components/NetworkPolicyRow';

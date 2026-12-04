@@ -1,5 +1,6 @@
 import React, { FC } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { isEmpty } from 'lodash';
 
 import { NetworkPolicyModel } from '@kubevirt-ui-ext/kubevirt-api/console';
 import { Button, EmptyState, EmptyStateActions, EmptyStateFooter } from '@patternfly/react-core';
@@ -9,7 +10,6 @@ import { useLastNamespacePath } from '@utils/hooks/useLastNamespacePath';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
 import { MultiNetworkPolicyModel } from '@utils/models';
 import { resourcePathFromModel } from '@utils/resources/shared';
-import { isEmpty } from '@utils/utils';
 
 const NetworkPolicyEmptyState: FC = () => {
   const { t } = useNetworkingTranslation();
