@@ -3,13 +3,14 @@ import {
   expectPrototypeSvgTextAbsent,
   openPrototypeDisplayOptions,
   prototypeAdvancedFiltersButton,
+  prototypeDescribe,
   prototypeFilterToggle,
   prototypeSearchInput,
   prototypeWorkerNames,
   visitPrototypeTopology,
-} from '../../views/topology';
+} from '../../../views/topology';
 
-describe('OCPNETUI-137: Network topology toolbar', () => {
+prototypeDescribe('OCPNETUI-137: Network topology toolbar', () => {
   beforeEach(() => {
     visitPrototypeTopology();
   });

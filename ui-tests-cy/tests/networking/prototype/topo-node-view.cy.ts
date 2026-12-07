@@ -2,12 +2,13 @@ import {
   closePrototypeViewMenu,
   expectPrototypeSvgText,
   openPrototypeViewMenu,
+  prototypeDescribe,
   prototypeSvgText,
   prototypeViewToggle,
   visitPrototypeTopology,
-} from '../../views/topology';
+} from '../../../views/topology';
 
-describe('OCPNETUI-136: Network topology node view', () => {
+prototypeDescribe('OCPNETUI-136: Network topology node view', () => {
   beforeEach(() => {
     visitPrototypeTopology();
   });
