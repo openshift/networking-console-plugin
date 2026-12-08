@@ -11,6 +11,16 @@ export const NAD_BRIDGE: NadData = {
   vlan: '100',
 };
 
+export const NAD_BRIDGE_PORT_ISOLATION: NadData = {
+  bridge: bridge,
+  description: 'bridge nad with port isolation',
+  macSpoof: true,
+  name: 'network-bridge-port-isolation',
+  portIsolation: true,
+  type: 'Bridge',
+  vlan: '100',
+};
+
 export const NAD_OVN: NadData = {
   description: 'ovn nad',
   name: 'network-ovn',

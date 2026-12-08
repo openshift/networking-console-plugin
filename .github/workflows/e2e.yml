@@ -29,6 +29,14 @@ jobs:
       CUDN_NS: cudn-test-ns
       TOPO_NS: topo-test-ns
       LOCALNET_NS: localnet-test-ns
+      # Cypress reads only CYPRESS_*-prefixed overrides (see ui-tests-cy/plugins/index.ts).
+      CYPRESS_TEST_NS: cy-test-ns
+      CYPRESS_NAD_NS: nad-test-ns
+      CYPRESS_UDN_NS: udn-test-ns
+      CYPRESS_EMPTY_NS: empty-test-ns
+      CYPRESS_CUDN_NS: cudn-test-ns
+      CYPRESS_TOPO_NS: topo-test-ns
+      CYPRESS_LOCALNET_NS: localnet-test-ns
 
     steps:
       - name: Check CONSOLE_URL secret

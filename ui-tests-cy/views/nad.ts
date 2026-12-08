@@ -21,6 +21,7 @@ export const confirmBtn = '[data-test="confirm-action"]';
 export const heading = 'h1';
 export const createBtn = '#save-changes';
 export const macSpoofCHK = 'input[id="bridge.macspoofchk"]';
+export const portIsolationCHK = 'input[id="bridge.portIsolation"]';
 export const ovnSubnet = 'input[name="ovn-k8s-cni-overlay.subnets"]';
 export const localnetSubnet = 'input[name="ovn-k8s-cni-overlay-localnet.subnets"]';
 export const exclude = 'input[name="ovn-k8s-cni-overlay-localnet.excludeSubnets"]';
@@ -32,6 +33,10 @@ export const createNAD = (nad: NadData, networkType?: string) => {
   cy.get(name, { timeout: 10000 }).should('be.visible');
   cy.get(name).clear();
   cy.get(name).type(nad.name);
+  if (nad.description) {
+    cy.get(description).clear();
+    cy.get(description).type(nad.description);
+  }
   cy.get(type).click();
   if (networkType) {
     // PatternFly Dropdown (not Select) renders items as
@@ -53,6 +58,10 @@ export const createNAD = (nad: NadData, networkType?: string) => {
       }
       if (!nad.macSpoof) {
         cy.get(macSpoofCHK).uncheck();
+      }
+      if (nad.portIsolation) {
+        cy.get(portIsolationCHK).check();
+        cy.get(portIsolationCHK).should('be.checked');
       }
       break;
     }
@@ -82,4 +91,9 @@ export const createNAD = (nad: NadData, networkType?: string) => {
   }
   cy.get(createBtn).click();
   cy.contains(heading, nad.name).should('exist');
+  if (nad.description) {
+    cy.contains('[data-test-selector="details-item-label__Description"]', 'Description')
+      .parent()
+      .should('contain', nad.description);
+  }
 };

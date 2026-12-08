@@ -10,7 +10,7 @@ UDN_NS="${UDN_NS:-udn-test-ns}"
 
 cleanup () {
   echo "Cleaning up test resources..."
-  oc delete --ignore-not-found=true -n "${TEST_NS}" net-attach-def network-bridge network-ovn network-localnet --wait=false
+  oc delete --ignore-not-found=true -n "${TEST_NS}" net-attach-def network-bridge network-bridge-port-isolation network-ovn network-localnet --wait=false
   oc delete --ignore-not-found=true -n "${TEST_NS}" service example --wait=false
   oc delete --ignore-not-found=true -n "${TEST_NS}" route auto-test-route --wait=false
   oc delete --ignore-not-found=true -n "${TEST_NS}" ingress example --wait=false
