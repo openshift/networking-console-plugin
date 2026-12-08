@@ -71,6 +71,43 @@ updates:
   # b) minor version should not contain breaking changes
   # ignore list covers all Console shared and shared-like modules (same as main branch)
   - package-ecosystem: npm
+    target-branch: release-5.1
+    directory: /
+    commit-message:
+      prefix: '[release-5.1] maintenance'
+    cooldown:
+      default-days: 5
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: UTC
+    ignore:
+      - dependency-name: '@openshift/dynamic-plugin-sdk'
+      - dependency-name: '@openshift-console/dynamic-plugin-sdk'
+      - dependency-name: '@openshift-console/dynamic-plugin-sdk-internal'
+      - dependency-name: '@patternfly/*'
+      - dependency-name: react
+      - dependency-name: react-i18next
+      - dependency-name: react-redux
+      - dependency-name: react-router
+      - dependency-name: react-router-dom
+      - dependency-name: react-router-dom-v5-compat
+      - dependency-name: redux
+      - dependency-name: redux-thunk
+      - dependency-name: '@openshift-console/dynamic-plugin-sdk-webpack'
+      - dependency-name: '@openshift/dynamic-plugin-sdk-webpack'
+    allow:
+      - dependency-type: all
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch
+    groups:
+      npm:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
     target-branch: release-5.0
     directory: /
     commit-message:
@@ -186,43 +223,6 @@ updates:
     directory: /
     commit-message:
       prefix: '[release-4.20] maintenance'
-    cooldown:
-      default-days: 5
-    schedule:
-      interval: weekly
-      day: monday
-      time: '07:00'
-      timezone: UTC
-    ignore:
-      - dependency-name: '@openshift/dynamic-plugin-sdk'
-      - dependency-name: '@openshift-console/dynamic-plugin-sdk'
-      - dependency-name: '@openshift-console/dynamic-plugin-sdk-internal'
-      - dependency-name: '@patternfly/*'
-      - dependency-name: react
-      - dependency-name: react-i18next
-      - dependency-name: react-redux
-      - dependency-name: react-router
-      - dependency-name: react-router-dom
-      - dependency-name: react-router-dom-v5-compat
-      - dependency-name: redux
-      - dependency-name: redux-thunk
-      - dependency-name: '@openshift-console/dynamic-plugin-sdk-webpack'
-      - dependency-name: '@openshift/dynamic-plugin-sdk-webpack'
-    allow:
-      - dependency-type: all
-        update-types:
-          - version-update:semver-minor
-          - version-update:semver-patch
-    groups:
-      npm:
-        patterns:
-          - '*'
-
-  - package-ecosystem: npm
-    target-branch: release-4.19
-    directory: /
-    commit-message:
-      prefix: '[release-4.19] maintenance'
     cooldown:
       default-days: 5
     schedule:
