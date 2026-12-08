@@ -114,7 +114,7 @@ Cypress.Commands.add('login', (provider?: string, username?: string, password?: 
   cy.request({
     failOnStatusCode: false,
     followRedirect: false,
-    url: `${baseUrl}/api/kubernetes/version`,
+    url: `${baseUrl.replace(/\/$/, '')}/api/kubernetes/version`,
   })
     .then((resp) => {
       if (resp.status === 200) {
@@ -135,8 +135,11 @@ Cypress.Commands.add('login', (provider?: string, username?: string, password?: 
       // not require one), drop stale cookies, reload, and wait for the
       // redirect to land on the oauth origin BEFORE any DOM command.
       resolvePassword().then((pwd) => {
-        expect(pwd, 'BRIDGE_KUBEADMIN_PASSWORD (or password arg) must be set').to.be.a('string').and
-          .not.be.empty;
+        // Assert a Boolean only — never put pwd in the assertion subject (Cypress
+        // logs passing assertion values into the Command Log).
+        if (typeof pwd !== 'string' || pwd.length === 0) {
+          throw new Error('BRIDGE_KUBEADMIN_PASSWORD (or password arg) must be set');
+        }
         cy.clearAllCookies();
         cy.visit('/');
         cy.location('href', { timeout: 2 * MINUTE }).should('include', 'oauth-openshift');

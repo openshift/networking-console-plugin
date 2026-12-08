@@ -36,6 +36,14 @@ env:
   CUDN_NS: networking-ci-cudn-${{ github.run_id }}
   TOPO_NS: networking-ci-topo-${{ github.run_id }}
   LOCALNET_NS: networking-ci-localnet-${{ github.run_id }}
+  # Cypress reads only CYPRESS_*-prefixed overrides (see ui-tests-cy/plugins/index.ts).
+  CYPRESS_TEST_NS: networking-ci-test-${{ github.run_id }}
+  CYPRESS_NAD_NS: networking-ci-nad-${{ github.run_id }}
+  CYPRESS_UDN_NS: networking-ci-udn-${{ github.run_id }}
+  CYPRESS_EMPTY_NS: networking-ci-empty-${{ github.run_id }}
+  CYPRESS_CUDN_NS: networking-ci-cudn-${{ github.run_id }}
+  CYPRESS_TOPO_NS: networking-ci-topo-${{ github.run_id }}
+  CYPRESS_LOCALNET_NS: networking-ci-localnet-${{ github.run_id }}
 
   # Existing Quay repo + unique tags (per-run repo names need Create Repository).
   PLUGIN_IMAGE: 'quay.io/rhn_support_lkladnit/networking-console-plugin:ci-${{ github.run_id }}-${{ github.run_attempt }}'
