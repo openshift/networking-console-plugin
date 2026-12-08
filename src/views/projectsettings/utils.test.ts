@@ -7,14 +7,17 @@ import {
 } from '@utils/resources/nads/constants';
 
 import {
-  buildProjectNetworkSettingsPatches,
-  getDesiredAnnotations,
-  patchSafeKey,
-  ProjectNetworkSettingsFormState,
-} from './utils';
+  JSON_PATCH_OP_ADD,
+  JSON_PATCH_OP_REMOVE,
+  JSON_PATCH_OP_REPLACE,
+  JSON_PATCH_OP_TEST,
+  METADATA_ANNOTATIONS_PATH,
+} from './constants';
+import { ProjectNetworkSettingsFormState } from './types';
+import { buildProjectNetworkSettingsPatches, getDesiredAnnotations, patchSafeKey } from './utils';
 
-const ALLOW_PATH = `/metadata/annotations/kubevirt.io~1allow-pod-network`;
-const DEFAULT_PATH = `/metadata/annotations/kubevirt.io~1default-network`;
+const ALLOW_PATH = `${METADATA_ANNOTATIONS_PATH}/kubevirt.io~1allow-pod-network`;
+const DEFAULT_PATH = `${METADATA_ANNOTATIONS_PATH}/kubevirt.io~1default-network`;
 
 const form = (
   overrides: Partial<ProjectNetworkSettingsFormState> = {},
@@ -70,8 +73,8 @@ describe('buildProjectNetworkSettingsPatches', () => {
       ),
     ).toEqual([
       {
-        op: 'add',
-        path: '/metadata/annotations',
+        op: JSON_PATCH_OP_ADD,
+        path: METADATA_ANNOTATIONS_PATH,
         value: { [PROJECT_DEFAULT_NETWORK_ANNOTATION]: 'local-bridge' },
       },
     ]);
@@ -85,8 +88,8 @@ describe('buildProjectNetworkSettingsPatches', () => {
       ),
     ).toEqual([
       {
-        op: 'add',
-        path: '/metadata/annotations',
+        op: JSON_PATCH_OP_ADD,
+        path: METADATA_ANNOTATIONS_PATH,
         value: { [PROJECT_ALLOW_POD_NETWORK_ANNOTATION]: PROJECT_ALLOW_POD_NETWORK_FALSE_VALUE },
       },
     ]);
@@ -100,12 +103,12 @@ describe('buildProjectNetworkSettingsPatches', () => {
 
     expect(patches).toEqual([
       {
-        op: 'add',
+        op: JSON_PATCH_OP_ADD,
         path: ALLOW_PATH,
         value: PROJECT_ALLOW_POD_NETWORK_FALSE_VALUE,
       },
       {
-        op: 'add',
+        op: JSON_PATCH_OP_ADD,
         path: DEFAULT_PATH,
         value: 'local-bridge',
       },
@@ -119,8 +122,8 @@ describe('buildProjectNetworkSettingsPatches', () => {
         desired({ preSelectedNetwork: 'new-bridge' }),
       ),
     ).toEqual([
-      { op: 'test', path: DEFAULT_PATH, value: 'old-bridge' },
-      { op: 'replace', path: DEFAULT_PATH, value: 'new-bridge' },
+      { op: JSON_PATCH_OP_TEST, path: DEFAULT_PATH, value: 'old-bridge' },
+      { op: JSON_PATCH_OP_REPLACE, path: DEFAULT_PATH, value: 'new-bridge' },
     ]);
   });
 
@@ -135,16 +138,15 @@ describe('buildProjectNetworkSettingsPatches', () => {
       ),
     ).toEqual([
       {
-        op: 'test',
+        op: JSON_PATCH_OP_TEST,
         path: ALLOW_PATH,
         value: PROJECT_ALLOW_POD_NETWORK_FALSE_VALUE,
       },
-      { op: 'remove', path: ALLOW_PATH },
-      { op: 'test', path: DEFAULT_PATH, value: 'local-bridge' },
-      { op: 'remove', path: DEFAULT_PATH },
+      { op: JSON_PATCH_OP_REMOVE, path: ALLOW_PATH },
+      { op: JSON_PATCH_OP_TEST, path: DEFAULT_PATH, value: 'local-bridge' },
+      { op: JSON_PATCH_OP_REMOVE, path: DEFAULT_PATH },
     ]);
   });
-
   it('returns no patches when the desired map already matches the annotations', () => {
     expect(
       buildProjectNetworkSettingsPatches(

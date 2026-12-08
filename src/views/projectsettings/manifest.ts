@@ -9,6 +9,8 @@ import {
 
 import { FLAG_KUBEVIRT } from '../../utils/flags/consts';
 
+import { NETWORK_SETTINGS_TAB_HREF } from './constants';
+
 const ProjectExtensionModel = {
   group: 'project.openshift.io',
   kind: 'Project',
@@ -21,7 +23,7 @@ const NamespaceExtensionModel = {
   version: 'v1',
 };
 
-const creaeExtensionForModel = (
+const createExtensionForModel = (
   model: ExtensionK8sKindVersionModel,
 ): EncodedExtension<HorizontalNavTab> => ({
   flags: {
@@ -31,7 +33,7 @@ const creaeExtensionForModel = (
     component: { $codeRef: 'ProjectNetworkSettingsTab' },
     model,
     page: {
-      href: 'network-settings',
+      href: NETWORK_SETTINGS_TAB_HREF,
       name: '%plugin__networking-console-plugin~Network Settings%',
     },
   },
@@ -39,8 +41,8 @@ const creaeExtensionForModel = (
 });
 
 export const ProjectSettingsExtensions: EncodedExtension[] = [
-  creaeExtensionForModel(ProjectExtensionModel),
-  creaeExtensionForModel(NamespaceExtensionModel),
+  createExtensionForModel(ProjectExtensionModel),
+  createExtensionForModel(NamespaceExtensionModel),
 ];
 
 export const ProjectSettingsExposedModules: ConsolePluginBuildMetadata['exposedModules'] = {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
+import { getName } from '@utils/resources/shared';
 
 import { NADRole, UDN_LABEL } from './constants';
-import { filterUDNNads, isUserDefinedNetworkNAD, parseGlobalNamespaces } from './helpers';
+import { filterUDNNADs, isUserDefinedNetworkNAD, parseGlobalNamespaces } from './helpers';
 import { NetworkAttachmentDefinitionKind } from './types';
 
 const nad = (
@@ -43,7 +44,7 @@ describe('isUserDefinedNetworkNAD', () => {
   });
 });
 
-describe('filterUDNNads', () => {
+describe('filterUDNNADs', () => {
   const regular = nad('local-bridge');
   const secondaryUdn = nad('secondary', {
     labels: { [UDN_LABEL]: '' },
@@ -56,32 +57,26 @@ describe('filterUDNNads', () => {
   const unlabeledPrimary = nad('legacy-primary', { role: NADRole.Primary });
 
   it('keeps regular and secondary NADs in regular, primary UDNs in primary', () => {
-    const result = filterUDNNads([regular, secondaryUdn, primaryUdn, unlabeledPrimary]);
+    const result = filterUDNNADs([regular, secondaryUdn, primaryUdn, unlabeledPrimary]);
 
-    expect(result.regular.map((item) => item.metadata?.name)).toEqual([
-      'local-bridge',
-      'secondary',
-    ]);
-    expect(result.primary.map((item) => item.metadata?.name)).toEqual([
-      'primary',
-      'legacy-primary',
-    ]);
+    expect(result.regular.map((item) => getName(item))).toEqual(['local-bridge', 'secondary']);
+    expect(result.primary.map((item) => getName(item))).toEqual(['primary', 'legacy-primary']);
   });
 
   it('returns empty lists for an empty input', () => {
-    expect(filterUDNNads([])).toEqual({ primary: [], regular: [] });
+    expect(filterUDNNADs([])).toEqual({ primary: [], regular: [] });
   });
 
   it('treats OVN-Kubernetes UDN NADs with omitted role as secondary (regular)', () => {
-    // OVN-K defaults an omitted role to secondary; filterUDNNads mirrors that via !getNADRole.
+    // OVN-K defaults an omitted role to secondary; filterUDNNADs mirrors that via !getNADRole.
     const omittedRole = nad('ovn-omitted', {
       type: 'ovn-k8s-cni-overlay',
     });
 
-    const result = filterUDNNads([omittedRole, primaryUdn]);
+    const result = filterUDNNADs([omittedRole, primaryUdn]);
 
-    expect(result.regular.map((item) => item.metadata?.name)).toEqual(['ovn-omitted']);
-    expect(result.primary.map((item) => item.metadata?.name)).toEqual(['primary']);
+    expect(result.regular.map((item) => getName(item))).toEqual(['ovn-omitted']);
+    expect(result.primary.map((item) => getName(item))).toEqual(['primary']);
   });
 });
 

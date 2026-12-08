@@ -1,4 +1,4 @@
-import { getRandomChars } from '@utils/utils/nameGenerators';
+import { getRandomChars } from '@utils/utils/helpers';
 
 import { CREATE_NEW, INVALID } from './constants';
 import { type SelectTypeaheadOptionProps } from './types';

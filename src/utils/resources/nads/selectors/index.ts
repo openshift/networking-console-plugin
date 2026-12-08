@@ -3,6 +3,7 @@ import { V1VirtualMachine } from '@kubevirt-ui-ext/kubevirt-api/kubevirt';
 import { K8sResourceCommon } from '@openshift-console/dynamic-plugin-sdk';
 import { getAnnotations, getNamespace } from '@utils/resources/shared';
 import { getNetworks } from '@utils/resources/vm/selectors';
+import { networkConsole } from '@utils/utils';
 
 import {
   POD_NETWORKS_ANNOTATION_KEY,
@@ -23,8 +24,7 @@ export const getConfigAsJSON = (
   try {
     return JSON.parse(obj.spec.config) as NetworkAttachmentDefinitionConfig;
   } catch {
-    // eslint-disable-next-line no-console
-    console.error('Unable to parse NetworkAttachmentDefinition configuration');
+    networkConsole.error('Unable to parse NetworkAttachmentDefinition configuration');
     return null;
   }
 };
@@ -112,10 +112,10 @@ export const getVMNADReferences = (vm: V1VirtualMachine): string[] => {
     });
 };
 export type ProjectNetworkSettings = {
-  defaultNadName?: string;
+  defaultNADName?: string;
   isPodNetworkAllowed: boolean;
 };
-const getProjectDefaultNadName = (namespace?: K8sResourceCommon): string | undefined =>
+const getProjectDefaultNADName = (namespace?: K8sResourceCommon): string | undefined =>
   getAnnotations(namespace)?.[PROJECT_DEFAULT_NETWORK_ANNOTATION];
 
 const isPodNetworkAllowed = (namespace?: K8sResourceCommon): boolean => {
@@ -126,6 +126,6 @@ const isPodNetworkAllowed = (namespace?: K8sResourceCommon): boolean => {
 export const getProjectNetworkSettings = (
   namespace?: K8sResourceCommon,
 ): ProjectNetworkSettings => ({
-  defaultNadName: getProjectDefaultNadName(namespace),
+  defaultNADName: getProjectDefaultNADName(namespace),
   isPodNetworkAllowed: isPodNetworkAllowed(namespace),
 });

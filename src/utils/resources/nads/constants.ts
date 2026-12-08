@@ -19,10 +19,13 @@ export const GLOBAL_NAD_NAMESPACES = [
 export enum NADRole {
   Primary = 'primary',
   Secondary = 'secondary',
-} /** Sentinel value for the Pod network option in the pre-selected network dropdown.
+}
+
+/** Sentinel value for the Pod network option in the pre-selected network dropdown.
  *  Should be invalid NetworkAttachmentDefinition name.
  */
 export const PROJECT_POD_NETWORK_VALUE = '#POD_NETWORK#';
 export const PROJECT_DEFAULT_NETWORK_ANNOTATION = 'kubevirt.io/default-network';
 export const PROJECT_ALLOW_POD_NETWORK_ANNOTATION = 'kubevirt.io/allow-pod-network';
 export const PROJECT_ALLOW_POD_NETWORK_FALSE_VALUE = 'false';
+export const DEAMON_CONFIG_FILE_NAME = 'daemon-config.json';

@@ -3,6 +3,7 @@ import * as React from 'react';
 import { expect, it } from '@jest/globals';
 import { type K8sResourceCommon, useK8sWatchResource } from '@openshift-console/dynamic-plugin-sdk';
 import { render, screen } from '@testing-library/react';
+import { getName } from '@utils/resources/shared';
 
 import { apiPath, Operator, resourcePath } from './console-sdk-shim';
 import { loadListFixture } from './fixtures';
@@ -17,7 +18,7 @@ const PodList = () => {
 
   if (!loaded) return <div>loading</div>;
 
-  return <div data-testid="pod-names">{pods?.map((pod) => pod.metadata?.name).join(',')}</div>;
+  return <div data-testid="pod-names">{pods?.map((pod) => getName(pod)).join(',')}</div>;
 };
 
 it('serves a recorded list through the SDK shim and MSW', async () => {

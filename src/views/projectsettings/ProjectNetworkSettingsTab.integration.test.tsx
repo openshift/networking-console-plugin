@@ -10,14 +10,16 @@ import {
   PROJECT_DEFAULT_NETWORK_ANNOTATION,
 } from '@utils/resources/nads/constants';
 import { parseGlobalNamespaces } from '@utils/resources/nads/helpers';
+import { getName, getNamespace } from '@utils/resources/shared';
 
 import { apiPath, setAccessReview } from '../../test/console-sdk-shim';
 import { loadFixture } from '../../test/fixtures';
 import { mockGet, mockList, server } from '../../test/msw';
 
+import { JSON_PATCH_OP_ADD } from './constants';
 import ProjectNetworkSettingsTab from './ProjectNetworkSettingsTab';
 
-type NadList = {
+type NADList = {
   items: Array<{ metadata: { name: string; namespace: string } }>;
 };
 
@@ -28,16 +30,16 @@ const recordedNamespaceWithSettings = loadFixture<K8sResourceCommon>(
   'projectsettings-namespace-with-settings',
 );
 const recordedMultus = loadFixture<MultusConfigMap>('multus-daemon-config');
-const recordedNads = loadFixture<NadList>('projectsettings-nads');
+const recordedNADs = loadFixture<NADList>('projectsettings-nads');
 
-const PROJECT = recordedNamespace.metadata?.name as string;
+const PROJECT = getName(recordedNamespace) ?? '';
 const MULTUS = apiPath('', 'v1', 'configmaps', 'openshift-multus');
 const NADS = (namespace: string) =>
   apiPath('k8s.cni.cncf.io', 'v1', 'network-attachment-definitions', namespace);
 const NAMESPACES = apiPath('', 'v1', 'namespaces');
 
 const nadsIn = (namespace: string) =>
-  recordedNads.items.filter((nad) => nad.metadata.namespace === namespace);
+  recordedNADs.items.filter((nad) => getNamespace(nad) === namespace);
 
 const mockCluster = () => {
   mockGet(`${MULTUS}/multus-daemon-config`, recordedMultus);
@@ -195,6 +197,23 @@ describe('ProjectNetworkSettingsTab over the recorded console API payloads', () 
     expect(screen.queryByLabelText('Clear input value')).toBeNull();
   });
 
+  it('keeps Save disabled after clearing the pre-selected network when baseline has no default NAD', async () => {
+    // recordedNamespace has no kubevirt network-settings annotations, so the baseline
+    // defaultNADName is undefined and the form starts on Pod network.
+    // Clear emits '' while persistence treats '' / Pod network as "no default annotation".
+    mockCluster();
+    renderTab();
+
+    expect(await screen.findByRole('heading', { name: 'Network Settings' })).toBeTruthy();
+    expectNetworkValue('Pod network');
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+
+    await userEvent.click(screen.getByLabelText('Clear input value'));
+
+    expectNetworkValue('');
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('PATCHes the namespace when Save is clicked after selecting a NAD', async () => {
     const patches: unknown[] = [];
     server.use(
@@ -223,7 +242,7 @@ describe('ProjectNetworkSettingsTab over the recorded console API payloads', () 
     expect(patches[0]).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          op: 'add',
+          op: JSON_PATCH_OP_ADD,
           path: '/metadata/annotations/kubevirt.io~1default-network',
           value: 'local-bridge',
         }),

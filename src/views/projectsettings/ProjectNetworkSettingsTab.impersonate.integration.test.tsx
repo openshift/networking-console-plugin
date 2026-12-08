@@ -13,14 +13,16 @@ import {
   PROJECT_DEFAULT_NETWORK_ANNOTATION,
 } from '@utils/resources/nads/constants';
 import { parseGlobalNamespaces } from '@utils/resources/nads/helpers';
+import { getName, getNamespace } from '@utils/resources/shared';
 
 import { apiPath, setAccessReview } from '../../test/console-sdk-shim';
 import { loadFixture } from '../../test/fixtures';
 import { mockGet, mockList, server } from '../../test/msw';
 
+import { JSON_PATCH_OP_ADD } from './constants';
 import { TestComponent as ProjectNetworkSettingsTab } from './ProjectNetworkSettingsTab';
 
-type NadList = {
+type NADList = {
   items: Array<{ metadata: { name: string; namespace: string } }>;
 };
 
@@ -28,9 +30,9 @@ type MultusConfigMap = { data?: { 'daemon-config.json'?: string } };
 
 const recordedNamespace = loadFixture<K8sResourceCommon>('projectsettings-namespace');
 const recordedMultus = loadFixture<MultusConfigMap>('multus-daemon-config');
-const recordedNads = loadFixture<NadList>('projectsettings-nads');
+const recordedNADs = loadFixture<NADList>('projectsettings-nads');
 
-const PROJECT = recordedNamespace.metadata?.name as string;
+const PROJECT = getName(recordedNamespace) ?? '';
 const MULTUS = apiPath('', 'v1', 'configmaps', 'openshift-multus');
 const NADS = (namespace: string) =>
   apiPath('k8s.cni.cncf.io', 'v1', 'network-attachment-definitions', namespace);
@@ -43,7 +45,7 @@ const TEST_IMPERSONATE = {
 };
 
 const nadsIn = (namespace: string) =>
-  recordedNads.items.filter((nad) => nad.metadata.namespace === namespace);
+  recordedNADs.items.filter((nad) => getNamespace(nad) === namespace);
 
 const mockCluster = () => {
   mockGet(`${MULTUS}/multus-daemon-config`, recordedMultus);
@@ -149,7 +151,7 @@ describe('ProjectNetworkSettingsTab impersonation', () => {
     expect(patches[0]).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          op: 'add',
+          op: JSON_PATCH_OP_ADD,
           path: '/metadata/annotations/kubevirt.io~1default-network',
           value: 'local-bridge',
         }),

@@ -2,10 +2,7 @@ import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { connect } from 'react-redux';
 import { uniq } from 'lodash';
 
-import {
-  NamespaceModel,
-  NetworkAttachmentDefinitionModelGroupVersionKind,
-} from '@kubevirt-ui-ext/kubevirt-api/console';
+import { NamespaceModel } from '@kubevirt-ui-ext/kubevirt-api/console';
 import {
   K8sResourceCommon,
   useAccessReview,
@@ -29,28 +26,26 @@ import FormGroupHelperText from '@utils/components/FormGroupHelperText/FormGroup
 import SelectTypeahead from '@utils/components/SelectTypeahead/SelectTypeahead';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
 import { PROJECT_POD_NETWORK_VALUE } from '@utils/resources/nads/constants';
-import { filterUDNNads, useGlobalNamespaces } from '@utils/resources/nads/helpers';
+import { filterUDNNADs, useGlobalNamespaces } from '@utils/resources/nads/helpers';
+import { nadListWatchResourceTemplate } from '@utils/resources/nads/resourceTemplates';
 import { getProjectNetworkSettings } from '@utils/resources/nads/selectors';
 import { asAccessReview, getName, getNamespace } from '@utils/resources/shared';
 
-import { patchProjectNetworkSettings } from './utils';
+import {
+  ALLOW_POD_NETWORK_FIELD_ID,
+  DEFAULT_NETWORK_FIELD_ID,
+  RESET_NETWORK_SETTINGS_BUTTON_ID,
+  SAVE_NETWORK_SETTINGS_BUTTON_ID,
+} from './constants';
+import {
+  getPreselectedNetwork,
+  normalizeDefaultNetwork,
+  patchProjectNetworkSettings,
+} from './utils';
 
 type ProjectNetworkSettingsTabProps = {
   impersonate?: ImpersonateKind;
   obj: K8sResourceCommon;
-};
-
-const resourceTemplate = {
-  groupVersionKind: NetworkAttachmentDefinitionModelGroupVersionKind,
-  isList: true,
-  namespaced: true,
-};
-
-const getPreselectedNetwork = (
-  defaultNadName: string | undefined,
-  isPodNetworkAllowed: boolean,
-) => {
-  return defaultNadName ?? (isPodNetworkAllowed ? PROJECT_POD_NETWORK_VALUE : undefined);
 };
 
 const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ impersonate, obj }) => {
@@ -61,7 +56,7 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
     impersonate,
   );
 
-  const { defaultNadName, isPodNetworkAllowed } = getProjectNetworkSettings(obj);
+  const { defaultNADName, isPodNetworkAllowed } = getProjectNetworkSettings(obj);
 
   const [globalNamespaces, isLoadingGlobalNamespaces] = useGlobalNamespaces(impersonate);
 
@@ -69,7 +64,7 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
     return Object.fromEntries(
       uniq([projectNamespace, ...globalNamespaces]).map((namespace) => [
         namespace,
-        { ...resourceTemplate, namespace },
+        { ...nadListWatchResourceTemplate, namespace },
       ]),
     );
     //globalNamespaces is stable
@@ -77,17 +72,17 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
 
   const nadsResults = useK8sWatchResources(initResource);
 
-  const isLoadingNads =
+  const isLoadingNADs =
     isLoadingGlobalNamespaces || Object.values(nadsResults).some((result) => !result?.loaded);
 
-  const someNadsLoadedWithError =
-    !isLoadingNads && Object.values(nadsResults).some((result) => result?.loadError);
+  const someNADsLoadedWithError =
+    !isLoadingNADs && Object.values(nadsResults).some((result) => result?.loadError);
 
   const canEdit = hasWriteAccess && !isLoadingWriteAccess;
 
-  const availableNads = useMemo(
+  const availableNADs = useMemo(
     () =>
-      filterUDNNads(
+      filterUDNNADs(
         Object.values(nadsResults).flatMap((result) => result?.data || []) || [],
       ).regular.filter((nad) => getNamespace(nad) && getName(nad)),
     [nadsResults],
@@ -95,19 +90,19 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
 
   const [allowPodNetwork, setAllowPodNetwork] = useState(isPodNetworkAllowed);
   const [preSelectedNetwork, setPreSelectedNetwork] = useState<string | undefined>(
-    getPreselectedNetwork(defaultNadName, isPodNetworkAllowed),
+    getPreselectedNetwork(defaultNADName, isPodNetworkAllowed),
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState<Error | null>(null);
+  const [apiError, setAPIError] = useState<Error | null>(null);
 
   // Baseline for dirty checking. Updated optimistically on save so Save disables
   // immediately, then kept in sync when the watched namespace catches up.
   const [baselineAllowPodNetwork, setBaselineAllowPodNetwork] = useState(isPodNetworkAllowed);
-  const [baselineDefaultNadName, setBaselineDefaultNadName] = useState(defaultNadName);
+  const [baselineDefaultNADName, setBaselineDefaultNADName] = useState(defaultNADName);
   const [submittedAllowPodNetwork, setSubmittedAllowPodNetwork] = useState<
     { value: boolean } | undefined
   >(undefined);
-  const [submittedDefaultNadName, setSubmittedDefaultNadName] = useState<
+  const [submittedDefaultNADName, setSubmittedDefaultNADName] = useState<
     { value: string | undefined } | undefined
   >(undefined);
   const [concurrentChange, setConcurrentChange] = useState(false);
@@ -117,45 +112,47 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
 
   useEffect(() => {
     const baselineChanged =
-      baselineAllowPodNetwork !== isPodNetworkAllowed || baselineDefaultNadName !== defaultNadName;
+      baselineAllowPodNetwork !== isPodNetworkAllowed || baselineDefaultNADName !== defaultNADName;
+
     if (!baselineChanged) {
       return;
     }
 
     setBaselineAllowPodNetwork(isPodNetworkAllowed);
-    setBaselineDefaultNadName(defaultNadName);
+    setBaselineDefaultNADName(defaultNADName);
 
     const selfSubmitted =
       submittedAllowPodNetwork?.value === isPodNetworkAllowed &&
-      submittedDefaultNadName?.value === defaultNadName;
+      submittedDefaultNADName?.value === defaultNADName;
+
     if (selfSubmitted) {
       setSubmittedAllowPodNetwork(undefined);
-      setSubmittedDefaultNadName(undefined);
+      setSubmittedDefaultNADName(undefined);
     } else {
       setConcurrentChange(true);
     }
   }, [
     isPodNetworkAllowed,
-    defaultNadName,
+    defaultNADName,
     submittedAllowPodNetwork,
-    submittedDefaultNadName,
+    submittedDefaultNADName,
     baselineAllowPodNetwork,
-    baselineDefaultNadName,
+    baselineDefaultNADName,
   ]);
 
-  const clearApiError = useCallback(() => setApiError(null), []);
+  const clearAPIError = useCallback(() => setAPIError(null), []);
 
   const onReset = useCallback(() => {
-    clearApiError();
+    clearAPIError();
     setAllowPodNetwork(baselineAllowPodNetwork);
-    setPreSelectedNetwork(getPreselectedNetwork(baselineDefaultNadName, baselineAllowPodNetwork));
+    setPreSelectedNetwork(getPreselectedNetwork(baselineDefaultNADName, baselineAllowPodNetwork));
     setIsSubmitting(false);
     setConcurrentChange(false);
-  }, [baselineAllowPodNetwork, baselineDefaultNadName, clearApiError]);
+  }, [baselineAllowPodNetwork, baselineDefaultNADName, clearAPIError]);
 
   const onAllowPodNetworkChange = useCallback(
     (checked: boolean) => {
-      clearApiError();
+      clearAPIError();
       setAllowPodNetwork(checked);
       if (preSelectedNetwork === PROJECT_POD_NETWORK_VALUE && !checked) {
         setPreSelectedNetwork(undefined);
@@ -163,28 +160,29 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
         setPreSelectedNetwork(PROJECT_POD_NETWORK_VALUE);
       }
     },
-    [clearApiError, preSelectedNetwork],
+    [clearAPIError, preSelectedNetwork],
   );
 
   const onSelectNetwork = useCallback(
     (network: string | undefined) => {
-      clearApiError();
+      clearAPIError();
       setPreSelectedNetwork(network);
     },
-    [clearApiError],
+    [clearAPIError],
   );
 
   const nadIsClean =
-    baselineDefaultNadName === preSelectedNetwork ||
-    (baselineDefaultNadName === undefined && preSelectedNetwork === PROJECT_POD_NETWORK_VALUE);
+    normalizeDefaultNetwork(baselineDefaultNADName) ===
+    normalizeDefaultNetwork(preSelectedNetwork);
   const isDirty = allowPodNetwork !== baselineAllowPodNetwork || !nadIsClean;
 
   const isWaitingForUpdate =
     submittedAllowPodNetwork?.value === allowPodNetwork &&
-    submittedDefaultNadName?.value === preSelectedNetwork;
+    normalizeDefaultNetwork(submittedDefaultNADName?.value) ===
+      normalizeDefaultNetwork(preSelectedNetwork);
 
   const onSave = async () => {
-    clearApiError();
+    clearAPIError();
     setIsSubmitting(true);
 
     try {
@@ -194,10 +192,10 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
       });
       if (submittedSettings) {
         setSubmittedAllowPodNetwork({ value: submittedSettings.isPodNetworkAllowed });
-        setSubmittedDefaultNadName({ value: submittedSettings.defaultNadName });
+        setSubmittedDefaultNADName({ value: submittedSettings.defaultNADName });
       }
     } catch (error) {
-      setApiError(error as Error);
+      setAPIError(error as Error);
     } finally {
       setIsSubmitting(false);
     }
@@ -233,7 +231,7 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
               {t('Network settings have been changed in the background')}
             </Alert>
           )}
-          {someNadsLoadedWithError && (
+          {someNADsLoadedWithError && (
             <Alert
               isInline
               title={t('Incomplete network attachment definitions')}
@@ -253,10 +251,10 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
       </PageSection>
       <PageSection>
         <Form isWidthLimited>
-          <FormGroup fieldId="allow-pod-network">
+          <FormGroup fieldId={ALLOW_POD_NETWORK_FIELD_ID}>
             <Switch
               aria-label={t('Show Pod network option')}
-              id="allow-pod-network"
+              id={ALLOW_POD_NETWORK_FIELD_ID}
               isChecked={allowPodNetwork}
               isDisabled={!canEdit || isSubmitting}
               label={t('Show Pod network option')}
@@ -269,17 +267,17 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
             </FormGroupHelperText>
           </FormGroup>
 
-          <FormGroup fieldId="toggle-default-network" label={t('Pre-selected network')}>
+          <FormGroup fieldId={DEFAULT_NETWORK_FIELD_ID} label={t('Pre-selected network')}>
             <SelectTypeahead
               isDisabled={!canEdit || isSubmitting}
-              isLoading={isLoadingNads}
+              isLoading={isLoadingNADs}
               options={[
                 {
                   label: t('Pod network'),
                   optionProps: { isDisabled: !allowPodNetwork },
                   value: PROJECT_POD_NETWORK_VALUE,
                 },
-                ...availableNads
+                ...availableNADs
                   .map((nad) =>
                     getNamespace(nad) === projectNamespace
                       ? getName(nad)
@@ -293,7 +291,7 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
               placeholder={t('Select a network')}
               selectedValue={preSelectedNetwork}
               setSelectedValue={(newSelection) => onSelectNetwork(newSelection)}
-              toggleId="toggle-default-network"
+              toggleId={DEFAULT_NETWORK_FIELD_ID}
             />
 
             <FormGroupHelperText>
@@ -306,7 +304,7 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
           {canEdit && (
             <ActionGroup>
               <Button
-                id="save-network-settings"
+                id={SAVE_NETWORK_SETTINGS_BUTTON_ID}
                 isDisabled={!isDirty || isSubmitting || isWaitingForUpdate}
                 isLoading={isSubmitting}
                 onClick={onSave}
@@ -315,7 +313,7 @@ const ProjectNetworkSettingsTab: FC<ProjectNetworkSettingsTabProps> = ({ imperso
                 {t('Save')}
               </Button>
               <Button
-                id="reset-network-settings"
+                id={RESET_NETWORK_SETTINGS_BUTTON_ID}
                 isDisabled={!isDirty || isSubmitting || isWaitingForUpdate}
                 onClick={onReset}
                 variant={ButtonVariant.secondary}
