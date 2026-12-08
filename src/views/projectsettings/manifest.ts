@@ -25,12 +25,13 @@ const NamespaceExtensionModel = {
 
 const createExtensionForModel = (
   model: ExtensionK8sKindVersionModel,
+  componentCodeRef: string,
 ): EncodedExtension<HorizontalNavTab> => ({
   flags: {
     required: [FLAG_KUBEVIRT],
   },
   properties: {
-    component: { $codeRef: 'ProjectNetworkSettingsTab' },
+    component: { $codeRef: componentCodeRef },
     model,
     page: {
       href: NETWORK_SETTINGS_TAB_HREF,
@@ -41,10 +42,11 @@ const createExtensionForModel = (
 });
 
 export const ProjectSettingsExtensions: EncodedExtension[] = [
-  createExtensionForModel(ProjectExtensionModel),
-  createExtensionForModel(NamespaceExtensionModel),
+  createExtensionForModel(ProjectExtensionModel, 'ProjectNetworkSettingsTab'),
+  createExtensionForModel(NamespaceExtensionModel, 'NamespaceNetworkSettingsTab'),
 ];
 
 export const ProjectSettingsExposedModules: ConsolePluginBuildMetadata['exposedModules'] = {
+  NamespaceNetworkSettingsTab: './views/projectsettings/NamespaceNetworkSettingsTab.tsx',
   ProjectNetworkSettingsTab: './views/projectsettings/ProjectNetworkSettingsTab.tsx',
 };

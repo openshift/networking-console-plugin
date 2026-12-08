@@ -16,8 +16,12 @@ import { apiPath, setAccessReview } from '../../test/console-sdk-shim';
 import { loadFixture } from '../../test/fixtures';
 import { mockGet, mockList, server } from '../../test/msw';
 
-import { JSON_PATCH_OP_ADD } from './constants';
-import ProjectNetworkSettingsTab from './ProjectNetworkSettingsTab';
+import {
+  JSON_PATCH_OP_ADD,
+  RESET_NETWORK_SETTINGS_BUTTON_ID,
+  SAVE_NETWORK_SETTINGS_BUTTON_ID,
+} from './constants';
+import NamespaceNetworkSettingsTab from './NamespaceNetworkSettingsTab';
 
 type NADList = {
   items: Array<{ metadata: { name: string; namespace: string } }>;
@@ -55,9 +59,43 @@ const mockCluster = () => {
 };
 
 const renderTab = (obj: K8sResourceCommon = recordedNamespace) =>
-  render(<ProjectNetworkSettingsTab obj={obj} />);
+  render(<NamespaceNetworkSettingsTab obj={obj} />);
+
+const nextResourceVersion = (namespace: K8sResourceCommon): string => {
+  const current = namespace.metadata?.resourceVersion;
+  if (!current) {
+    return '1';
+  }
+  try {
+    return String(BigInt(current) + 1n);
+  } catch {
+    return `${current}-1`;
+  }
+};
+
+const withDefaultNetwork = (
+  namespace: K8sResourceCommon,
+  network: string,
+  resourceVersion = nextResourceVersion(namespace),
+): K8sResourceCommon => ({
+  ...namespace,
+  metadata: {
+    ...namespace.metadata,
+    annotations: {
+      ...namespace.metadata?.annotations,
+      [PROJECT_DEFAULT_NETWORK_ANNOTATION]: network,
+    },
+    resourceVersion,
+  },
+});
 
 const getNetworkInput = () => screen.getByRole('combobox') as HTMLInputElement;
+
+const getSaveButton = () =>
+  document.getElementById(SAVE_NETWORK_SETTINGS_BUTTON_ID) as HTMLButtonElement;
+
+const getCancelButton = () =>
+  document.getElementById(RESET_NETWORK_SETTINGS_BUTTON_ID) as HTMLButtonElement;
 
 const expectNetworkValue = (value: string) => {
   expect(getNetworkInput().value).toBe(value);
@@ -78,7 +116,7 @@ const expectNetworkOptions = async (present: string[], absent: string[] = []) =>
   return listbox;
 };
 
-describe('ProjectNetworkSettingsTab over the recorded console API payloads', () => {
+describe('NamespaceNetworkSettingsTab over the recorded console API payloads', () => {
   it('renders the network settings form with Pod network pre-selected by default', async () => {
     mockCluster();
     renderTab();
@@ -208,7 +246,7 @@ describe('ProjectNetworkSettingsTab over the recorded console API payloads', () 
     expectNetworkValue('Pod network');
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
 
-    await userEvent.click(screen.getByLabelText('Clear input value'));
+    await userEvent.click(await screen.findByLabelText('Clear input value'));
 
     expectNetworkValue('');
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
@@ -227,6 +265,7 @@ describe('ProjectNetworkSettingsTab over the recorded console API payloads', () 
               [PROJECT_DEFAULT_NETWORK_ANNOTATION]: 'local-bridge',
             },
             name: PROJECT,
+            resourceVersion: nextResourceVersion(recordedNamespace),
           },
         });
       }),
@@ -291,12 +330,12 @@ describe('ProjectNetworkSettingsTab over the recorded console API payloads', () 
 
   it('shows a concurrent-change warning when watched settings diverge from the local baseline', async () => {
     mockCluster();
-    const { rerender } = render(<ProjectNetworkSettingsTab obj={recordedNamespace} />);
+    const { rerender } = render(<NamespaceNetworkSettingsTab obj={recordedNamespace} />);
 
     expect(await screen.findByRole('heading', { name: 'Network Settings' })).toBeTruthy();
     expectNetworkValue('Pod network');
 
-    rerender(<ProjectNetworkSettingsTab obj={recordedNamespaceWithSettings} />);
+    rerender(<NamespaceNetworkSettingsTab obj={recordedNamespaceWithSettings} />);
 
     expect(await screen.findByText('Network settings changed')).toBeTruthy();
     expect(screen.getByText('Network settings have been changed in the background')).toBeTruthy();
@@ -314,6 +353,130 @@ describe('ProjectNetworkSettingsTab over the recorded console API payloads', () 
       );
       expectNetworkValue('local-bridge');
       expect(screen.queryByText('Network settings changed')).toBeNull();
+    });
+  });
+
+  it('clears submitted markers when the watch already matches before the PATCH response', async () => {
+    // Watch reports the saved value first; the PATCH response then sets submitted
+    // markers while baselineChanged is false, so the effect early-returns and never
+    // clears them. A later external change must not leave Save/Cancel stuck.
+    const namespaceWithSavedNAD = withDefaultNetwork(recordedNamespace, 'local-bridge');
+    const namespaceChangedByOtherClient = withDefaultNetwork(
+      namespaceWithSavedNAD,
+      'secondary-net',
+    );
+
+    let releasePatch!: (namespace: K8sResourceCommon) => void;
+    const patchResponse = new Promise<K8sResourceCommon>((resolve) => {
+      releasePatch = resolve;
+    });
+    server.use(
+      http.patch(`${NAMESPACES}/:name`, async () => HttpResponse.json(await patchResponse)),
+    );
+
+    mockCluster();
+    const { rerender } = render(<NamespaceNetworkSettingsTab obj={recordedNamespace} />);
+
+    await expectNetworkOptions(['local-bridge']);
+    await userEvent.click(screen.getByRole('option', { name: 'local-bridge' }));
+    await userEvent.click(getSaveButton());
+
+    // Watch wins the race: saved value arrives before the PATCH response.
+    rerender(<NamespaceNetworkSettingsTab obj={namespaceWithSavedNAD} />);
+    await waitFor(() => expect(getSaveButton().disabled).toBe(true));
+
+    releasePatch(namespaceWithSavedNAD);
+    await waitFor(() => {
+      expect(getSaveButton().disabled).toBe(true);
+      expectNetworkValue('local-bridge');
+    });
+
+    // Another client changes the default with a newer resourceVersion.
+    rerender(<NamespaceNetworkSettingsTab obj={namespaceChangedByOtherClient} />);
+
+    expect(await screen.findByText('Network settings changed')).toBeTruthy();
+    await waitFor(() => {
+      expectNetworkValue('local-bridge');
+      expect(getSaveButton().disabled).toBe(false);
+      expect(getCancelButton().disabled).toBe(false);
+    });
+  });
+
+  it('invalidates submitted markers superseded by a later watched change', async () => {
+    // After the watch-before-response race leaves a stale submitted marker, a later
+    // watched value that no longer matches that marker must free Save/Cancel so the
+    // user can adopt or overwrite the concurrent edit without first changing the draft.
+    const namespaceWithSavedNAD = withDefaultNetwork(recordedNamespace, 'local-bridge');
+    const namespaceChangedByOtherClient = withDefaultNetwork(
+      namespaceWithSavedNAD,
+      'secondary-net',
+    );
+
+    let releasePatch!: (namespace: K8sResourceCommon) => void;
+    const patchResponse = new Promise<K8sResourceCommon>((resolve) => {
+      releasePatch = resolve;
+    });
+    server.use(
+      http.patch(`${NAMESPACES}/:name`, async () => HttpResponse.json(await patchResponse)),
+    );
+
+    mockCluster();
+    const { rerender } = render(<NamespaceNetworkSettingsTab obj={recordedNamespace} />);
+
+    await expectNetworkOptions(['local-bridge']);
+    await userEvent.click(screen.getByRole('option', { name: 'local-bridge' }));
+    await userEvent.click(getSaveButton());
+
+    rerender(<NamespaceNetworkSettingsTab obj={namespaceWithSavedNAD} />);
+    releasePatch(namespaceWithSavedNAD);
+    await waitFor(() => expect(getSaveButton().disabled).toBe(true));
+
+    rerender(<NamespaceNetworkSettingsTab obj={namespaceChangedByOtherClient} />);
+    expect(await screen.findByText('Network settings changed')).toBeTruthy();
+
+    // Cancel must be usable to adopt the later watched value without editing the draft.
+    await waitFor(() => expect(getCancelButton().disabled).toBe(false));
+    await userEvent.click(getCancelButton());
+
+    await waitFor(() => {
+      expectNetworkValue('secondary-net');
+      expect(screen.queryByText('Network settings changed')).toBeNull();
+      expect(getSaveButton().disabled).toBe(true);
+      expect(getCancelButton().disabled).toBe(true);
+    });
+  });
+
+  it('invalidates submitted markers when another client wins after the PATCH response', async () => {
+    // PATCH response lands first and stores markers; a later watched value that does
+    // not match those markers must clear them so Save/Cancel are not stuck waiting.
+    const namespaceWithSavedNAD = withDefaultNetwork(recordedNamespace, 'local-bridge');
+    const namespaceChangedByOtherClient = withDefaultNetwork(
+      namespaceWithSavedNAD,
+      'secondary-net',
+    );
+
+    mockCluster();
+    server.use(
+      http.patch(`${NAMESPACES}/:name`, async () => HttpResponse.json(namespaceWithSavedNAD)),
+    );
+    const { rerender } = render(<NamespaceNetworkSettingsTab obj={recordedNamespace} />);
+
+    await expectNetworkOptions(['local-bridge']);
+    await userEvent.click(screen.getByRole('option', { name: 'local-bridge' }));
+    await userEvent.click(getSaveButton());
+
+    // Watch catches up to our save (acks markers), then another client changes it.
+    rerender(<NamespaceNetworkSettingsTab obj={namespaceWithSavedNAD} />);
+    await waitFor(() => {
+      expect(getSaveButton().disabled).toBe(true);
+      expectNetworkValue('local-bridge');
+    });
+
+    rerender(<NamespaceNetworkSettingsTab obj={namespaceChangedByOtherClient} />);
+    expect(await screen.findByText('Network settings changed')).toBeTruthy();
+    await waitFor(() => {
+      expect(getSaveButton().disabled).toBe(false);
+      expect(getCancelButton().disabled).toBe(false);
     });
   });
 });

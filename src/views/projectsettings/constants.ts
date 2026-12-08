@@ -1,4 +1,5 @@
 export const METADATA_ANNOTATIONS_PATH = '/metadata/annotations';
+export const METADATA_RESOURCE_VERSION_PATH = '/metadata/resourceVersion';
 
 export const JSON_PATCH_OP_ADD = 'add' as const;
 export const JSON_PATCH_OP_TEST = 'test' as const;

@@ -20,7 +20,7 @@ import { loadFixture } from '../../test/fixtures';
 import { mockGet, mockList, server } from '../../test/msw';
 
 import { JSON_PATCH_OP_ADD } from './constants';
-import { TestComponent as ProjectNetworkSettingsTab } from './ProjectNetworkSettingsTab';
+import { TestComponent as NamespaceNetworkSettingsTab } from './NamespaceNetworkSettingsTab';
 
 type NADList = {
   items: Array<{ metadata: { name: string; namespace: string } }>;
@@ -100,10 +100,10 @@ const denyMultusForImpersonate = (impersonate: typeof TEST_IMPERSONATE) => {
   );
 };
 
-describe('ProjectNetworkSettingsTab impersonation', () => {
+describe('NamespaceNetworkSettingsTab impersonation', () => {
   it('falls back to GLOBAL_NAD_NAMESPACES when Multus is denied, and can save a project NAD', async () => {
     mockCluster();
-    const { rerender } = render(<ProjectNetworkSettingsTab obj={recordedNamespace} />);
+    const { rerender } = render(<NamespaceNetworkSettingsTab obj={recordedNamespace} />);
 
     // Regular user: project + Multus globalNamespace NADs are listed.
     let listbox = await expectNetworkOptions([
@@ -117,7 +117,9 @@ describe('ProjectNetworkSettingsTab impersonation', () => {
     await userEvent.click(getNetworkInput());
 
     denyMultusForImpersonate(TEST_IMPERSONATE);
-    rerender(<ProjectNetworkSettingsTab impersonate={TEST_IMPERSONATE} obj={recordedNamespace} />);
+    rerender(
+      <NamespaceNetworkSettingsTab impersonate={TEST_IMPERSONATE} obj={recordedNamespace} />,
+    );
 
     // Without Multus config access, useGlobalNamespaces falls back to GLOBAL_NAD_NAMESPACES
     // (still filtered by per-namespace NAD list access), so default/shared-bridge remains
@@ -139,6 +141,7 @@ describe('ProjectNetworkSettingsTab impersonation', () => {
               [PROJECT_DEFAULT_NETWORK_ANNOTATION]: 'local-bridge',
             },
             name: PROJECT,
+            resourceVersion: '2',
           },
         });
       }),
@@ -178,7 +181,7 @@ describe('ProjectNetworkSettingsTab impersonation', () => {
       TEST_IMPERSONATE,
     );
 
-    render(<ProjectNetworkSettingsTab impersonate={TEST_IMPERSONATE} obj={recordedNamespace} />);
+    render(<NamespaceNetworkSettingsTab impersonate={TEST_IMPERSONATE} obj={recordedNamespace} />);
 
     await expectNetworkOptions(['local-bridge'], ['default/shared-bridge']);
   });

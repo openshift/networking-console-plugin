@@ -11,6 +11,7 @@
       "kubernetes.io/metadata.name": "net-int-project"
     },
     "name": "net-int-project",
+    "resourceVersion": "1",
     "uid": "00000000-0000-4000-8000-000000000001"
   },
   "status": {

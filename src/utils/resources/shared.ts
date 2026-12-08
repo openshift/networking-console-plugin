@@ -93,6 +93,15 @@ export const getLabels = <A extends K8sResourceCommon = K8sResourceCommon>(
 export const getUID = <A extends K8sResourceCommon = K8sResourceCommon>(resource: A): string =>
   resource?.metadata?.uid;
 
+/**
+ * Get resourceVersion
+ * @param resource - resource from which to retrieve resourceVersion
+ * @returns string - resourceVersion
+ */
+export const getResourceVersion = <A extends K8sResourceCommon = K8sResourceCommon>(
+  resource: A,
+): string | undefined => resource?.metadata?.resourceVersion;
+
 type ResourceUrlProps = {
   activeNamespace?: string;
   model: K8sModel;

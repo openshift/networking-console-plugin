@@ -7,7 +7,7 @@ import {
   PROJECT_POD_NETWORK_VALUE,
 } from '@utils/resources/nads/constants';
 import { getProjectNetworkSettings, ProjectNetworkSettings } from '@utils/resources/nads/selectors';
-import { getAnnotations, getName } from '@utils/resources/shared';
+import { getAnnotations, getName, getResourceVersion } from '@utils/resources/shared';
 
 import {
   JSON_PATCH_OP_ADD as ADD,
@@ -15,6 +15,7 @@ import {
   JSON_PATCH_OP_REPLACE as REPLACE,
   JSON_PATCH_OP_TEST as TEST,
   METADATA_ANNOTATIONS_PATH,
+  METADATA_RESOURCE_VERSION_PATH,
 } from './constants';
 import { ProjectNetworkSettingsFormState } from './types';
 
@@ -44,6 +45,7 @@ export const getDesiredAnnotations = (
 export const buildProjectNetworkSettingsPatches = (
   currentAnnotations: Record<string, string> | undefined,
   desired: Record<string, string>,
+  resourceVersion: string | undefined,
 ): Patch[] => {
   const managedKeys = [PROJECT_ALLOW_POD_NETWORK_ANNOTATION, PROJECT_DEFAULT_NETWORK_ANNOTATION];
 
@@ -52,9 +54,14 @@ export const buildProjectNetworkSettingsPatches = (
       return [];
     }
 
-    // skip json patch test because there is no easy way to check if the annotation key does not exist
-    // using revision could lead to false possitives due to unrelated changes
+    // add will replace previous value (if such would be added in the meantime) and there is no easy way to check for absence of the key
+    // using revisionVersion is workaround - it could lead to false possitives due to unrelated changes but the risk is low because the data is refreshed in the background
     return [
+      {
+        op: TEST,
+        path: METADATA_RESOURCE_VERSION_PATH,
+        value: resourceVersion,
+      },
       {
         op: ADD,
         path: METADATA_ANNOTATIONS_PATH,
@@ -114,12 +121,22 @@ export const buildProjectNetworkSettingsPatches = (
   return patches;
 };
 
+export type PatchProjectNetworkSettingsResult = {
+  resourceVersion?: string;
+  settings: ProjectNetworkSettings;
+};
+
 export const patchProjectNetworkSettings = async (
-  projectOrNamespace: K8sResourceCommon,
+  namespace: K8sResourceCommon,
   formState: ProjectNetworkSettingsFormState,
-): Promise<false | ProjectNetworkSettings> => {
+): Promise<false | PatchProjectNetworkSettingsResult> => {
+  const currentAnnotations = getAnnotations(namespace);
   const desired = getDesiredAnnotations(formState);
-  const patches = buildProjectNetworkSettingsPatches(getAnnotations(projectOrNamespace), desired);
+  const patches = buildProjectNetworkSettingsPatches(
+    currentAnnotations,
+    desired,
+    getResourceVersion(namespace),
+  );
 
   if (patches.length === 0) {
     return false;
@@ -128,13 +145,16 @@ export const patchProjectNetworkSettings = async (
   const updatedNamespace = await k8sPatch({
     data: patches,
     model: NamespaceModel,
-    resource: toNamespaceResource(projectOrNamespace),
+    resource: toNamespaceResource(namespace),
   });
 
-  return getProjectNetworkSettings(updatedNamespace);
+  return {
+    resourceVersion: getResourceVersion(updatedNamespace),
+    settings: getProjectNetworkSettings(updatedNamespace),
+  };
 };
 
-const toNamespaceResource = (namespace: K8sResourceCommon): K8sResourceCommon => {
+export const toNamespaceResource = (namespace: K8sResourceCommon): K8sResourceCommon => {
   return {
     apiVersion: NamespaceModel.apiVersion,
     kind: NamespaceModel.kind,
