@@ -26,8 +26,9 @@ import {
 
 const NetworkResourcesTab: FC = () => {
   const { t } = useNetworkingTranslation();
-  const { nmstateAvailable, nodeNetworkPolicies, nodeNetworkStates, resources, selectedNode } =
-    useTopologyContext();
+  const { nmstateAvailable, resources, selectedNode } = useTopologyContext();
+  const { nodeNetworkConfigurationPolicies: nodeNetworkPolicies = [], nodeNetworkStates = [] } =
+    resources ?? {};
 
   if (!selectedNode) return null;
 

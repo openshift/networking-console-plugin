@@ -28,10 +28,24 @@ const ScopeSlider: FC<ScopeSliderProps> = ({ nmstateAvailable, onScopeChange, sc
       <ProgressStepper isCenterAligned isVertical>
         {scopeDefinitions.map((definition) => (
           <ProgressStep
+            icon={
+              <button
+                aria-label={getScopeLabel(t, definition.id)}
+                className="networking-topology__scope-step-marker"
+                onClick={() => onScopeChange(definition.id)}
+                type="button"
+              >
+                {definition.id === scope && (
+                  <span
+                    aria-hidden="true"
+                    className="networking-topology__scope-step-marker-indicator"
+                  />
+                )}
+              </button>
+            }
             id={`topology-scope-${definition.id}`}
             isCurrent={definition.id === scope}
             key={definition.id}
-            onClick={() => onScopeChange(definition.id)}
             popoverRender={(stepRef) => (
               <Popover
                 bodyContent={<div>{getScopeDescription(t, definition.id)}</div>}
