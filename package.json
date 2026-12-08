@@ -125,7 +125,7 @@
     "mochawesome-merge": "^4.3.0",
     "msw": "3.0.8",
     "pluralize": "^8.0.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "resolve-url-loader": "^5.0.0",
     "sass": "^1.108.2",
     "sass-loader": "^16.0.8",
