@@ -1,4 +1,4 @@
-import React, { FC, FormEvent, ReactNode } from 'react';
+import React, { FC, FormEvent, ReactNode, useId } from 'react';
 
 import { useModal } from '@openshift-console/dynamic-plugin-sdk';
 import {
@@ -34,6 +34,7 @@ const UDNSubnets: FC<UDNSubnetsProps> = ({
 }) => {
   const { t } = useNetworkingTranslation();
   const createModal = useModal();
+  const idPrefix = useId();
 
   const addSubnet = () => {
     if (withHostSubnet) {
@@ -66,20 +67,23 @@ const UDNSubnets: FC<UDNSubnetsProps> = ({
   };
 
   const getRow = (subnet: UserDefinedNetworkSubnet, idx: number) => {
+    const rowId = `${idPrefix}-${idx}`;
     if (withHostSubnet) {
       const l3Subnet = subnet as UserDefinedNetworkLayer3Subnet;
       return (
         <Grid hasGutter md={6}>
-          <FormGroup isRequired label={t('CIDR')}>
+          <FormGroup fieldId={`${rowId}-cidr`} isRequired label={t('CIDR')}>
             <TextInput
-              key={idx}
+              aria-label={t('CIDR')}
+              id={`${rowId}-cidr`}
               onChange={(event, value) => updateSubnet(event, idx, { ...l3Subnet, cidr: value })}
               value={l3Subnet.cidr}
             />
           </FormGroup>
-          <FormGroup label={t('HostSubnet')}>
+          <FormGroup fieldId={`${rowId}-host-subnet`} label={t('HostSubnet')}>
             <TextInput
-              key={idx}
+              aria-label={t('HostSubnet')}
+              id={`${rowId}-host-subnet`}
               onChange={(event, value) =>
                 updateSubnet(event, idx, {
                   ...l3Subnet,
@@ -94,9 +98,10 @@ const UDNSubnets: FC<UDNSubnetsProps> = ({
       );
     } else {
       return (
-        <FormGroup isRequired label={t('CIDR')}>
+        <FormGroup fieldId={`${rowId}-cidr`} isRequired label={t('CIDR')}>
           <TextInput
-            key={idx}
+            aria-label={t('CIDR')}
+            id={`${rowId}-cidr`}
             onChange={(event, value) => updateSubnet(event, idx, value)}
             value={subnet as string}
           />
@@ -126,7 +131,7 @@ const UDNSubnets: FC<UDNSubnetsProps> = ({
           }
           titleDescription={description}
           titleText={{
-            id: 'subnets-header',
+            id: `${idPrefix}-subnets-header`,
             text: title,
           }}
         />
