@@ -11,6 +11,7 @@ import { Link } from 'react-router';
 
 import * as consoleModels from '@kubevirt-ui-ext/kubevirt-api/console';
 import { CheckCircleIcon, ExclamationCircleIcon } from '@patternfly/react-icons';
+import { getName, getNamespace } from '@utils/resources/shared';
 
 type GroupVersionKind = { group?: string; kind: string; version: string };
 
@@ -83,6 +84,20 @@ export const resourcePath = ({
   return namespace
     ? `${prefix}/namespaces/${namespace}/${plural}/${name}`
     : `${prefix}/${plural}/${name}`;
+};
+
+/**
+ * Path pattern for a Kubernetes collection as the SDK shim fetches it
+ * (`/api/...` or `/apis/...`, no console-proxy prefix).
+ */
+export const apiPath = (
+  apiGroup: string,
+  apiVersion: string,
+  plural: string,
+  namespace?: string,
+): string => {
+  const root = `*${apiGroup ? `/apis/${apiGroup}` : '/api'}/${apiVersion}`;
+  return namespace ? `${root}/namespaces/${namespace}/${plural}` : `${root}/${plural}`;
 };
 
 const listItems = <T,>(json: unknown): T[] => {
@@ -302,7 +317,7 @@ export const k8sGet = async ({
 }) => send('GET', `${collectionPath(model, ns)}/${name}`);
 
 export const k8sCreate = async ({ data, model }: { data: ResourceLike; model: K8sModelLike }) =>
-  send('POST', collectionPath(model, data?.metadata?.namespace), data);
+  send('POST', collectionPath(model, getNamespace(data)), data);
 
 export const k8sUpdate = async ({
   data,
@@ -312,12 +327,7 @@ export const k8sUpdate = async ({
   data: ResourceLike;
   model: K8sModelLike;
   ns?: string;
-}) =>
-  send(
-    'PUT',
-    `${collectionPath(model, ns ?? data?.metadata?.namespace)}/${data?.metadata?.name}`,
-    data,
-  );
+}) => send('PUT', `${collectionPath(model, ns ?? getNamespace(data))}/${getName(data)}`, data);
 
 export const k8sPatch = async ({
   data,
@@ -330,7 +340,7 @@ export const k8sPatch = async ({
 }) =>
   send(
     'PATCH',
-    `${collectionPath(model, resource?.metadata?.namespace)}/${resource?.metadata?.name}`,
+    `${collectionPath(model, getNamespace(resource))}/${getName(resource)}`,
     data,
     'application/json-patch+json',
   );
@@ -341,11 +351,7 @@ export const k8sDelete = async ({
 }: {
   model: K8sModelLike;
   resource: ResourceLike;
-}) =>
-  send(
-    'DELETE',
-    `${collectionPath(model, resource?.metadata?.namespace)}/${resource?.metadata?.name}`,
-  );
+}) => send('DELETE', `${collectionPath(model, getNamespace(resource))}/${getName(resource)}`);
 
 /* Row and action primitives. The plugin's lists render rows through these, and
  * its action hooks build declarative Action objects rather than calling the API,
@@ -414,7 +420,82 @@ export const useK8sModels = (): [Record<string, unknown>, boolean] => [
   },
   true,
 ];
-export const useAccessReview = (): [boolean, boolean] => [true, true];
+type AccessReviewResourceAttributes = {
+  group?: string;
+  name?: string;
+  namespace?: string;
+  resource?: string;
+  subresource?: string;
+  verb?: string;
+};
+
+type ImpersonateKind = { kind?: string; name?: string; subprotocols?: string[] };
+
+const accessKey = (
+  attrs?: AccessReviewResourceAttributes | null,
+  impersonate?: ImpersonateKind | null,
+): string =>
+  [
+    impersonate?.kind,
+    impersonate?.name,
+    attrs?.group,
+    attrs?.resource,
+    attrs?.verb,
+    attrs?.namespace,
+    attrs?.name,
+  ]
+    .map((part) => part ?? '')
+    .join('|');
+
+/* Default: allowed and finished loading. Scenarios that need RBAC call setAccessReview. */
+let defaultAccess: [boolean, boolean] = [true, false];
+const accessOverrides = new Map<string, [boolean, boolean]>();
+
+const resolveAccess = (
+  attrs?: AccessReviewResourceAttributes | null,
+  impersonate?: ImpersonateKind | null,
+): [boolean, boolean] =>
+  accessOverrides.get(accessKey(attrs, impersonate)) ??
+  (impersonate ? accessOverrides.get(accessKey(attrs)) : undefined) ??
+  defaultAccess;
+
+/** Flip RBAC for a specific access-review request (or the suite default when attrs is omitted). */
+export const setAccessReview = (
+  value: [boolean, boolean],
+  attrs?: AccessReviewResourceAttributes,
+  impersonate?: ImpersonateKind,
+): void => {
+  if (!attrs) {
+    defaultAccess = value;
+    return;
+  }
+  accessOverrides.set(accessKey(attrs, impersonate), value);
+};
+
+export const resetAccessReview = (): void => {
+  defaultAccess = [true, false];
+  accessOverrides.clear();
+};
+
+export const useAccessReview = (
+  attrs?: AccessReviewResourceAttributes | null,
+  impersonate?: ImpersonateKind | null,
+): [boolean, boolean] => resolveAccess(attrs, impersonate);
+
+export const checkAccess = async (
+  attrs: AccessReviewResourceAttributes,
+  impersonate?: ImpersonateKind | null,
+): Promise<{
+  spec: { resourceAttributes: AccessReviewResourceAttributes };
+  status: { allowed: boolean };
+}> => {
+  const [allowed] = resolveAccess(attrs, impersonate);
+  return {
+    spec: { resourceAttributes: attrs },
+    status: { allowed },
+  };
+};
+
 export const useDeleteModal = (): (() => void) => () => undefined;
 export const useLabelsModal = (): (() => void) => () => undefined;
 export const useAnnotationsModal = (): (() => void) => () => undefined;
@@ -557,7 +638,7 @@ export const useListPageFilter = <T,>(
         .map(([key, value]) => `${key}=${value}`)
         .join(' ');
 
-      return `${resource.metadata?.name ?? ''} ${labels}`.toLowerCase().includes(needle);
+      return `${getName(resource) ?? ''} ${labels}`.toLowerCase().includes(needle);
     });
   }, [data, text]);
 
@@ -643,6 +724,7 @@ export const setTestFlag = (flag: string, value: boolean): void => {
 
 export const resetTestFlags = (): void => {
   Object.keys(TEST_FLAGS).forEach((flag) => delete TEST_FLAGS[flag]);
+  resetAccessReview();
 };
 
 export const useFlag = (flag?: string): boolean => (flag ? Boolean(TEST_FLAGS[flag]) : false);
