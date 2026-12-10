@@ -141,7 +141,7 @@ export const createNode = (
 
 const getNodeKind = (node: NodeModel): string | undefined => {
   if (node.data?.scope === TopologyViewTypes.namespace) return 'Namespace';
-  if (node.data?.scope === TopologyViewTypes.owner) {
+  if (node.data?.scope === TopologyViewTypes.owner && !isUDNManagedNADOwnerNode(node)) {
     return node.data.scopeKey?.split('/')[0];
   }
 
@@ -271,28 +271,60 @@ const getScopeKey = (node: NodeModel, scope: TopologyViewTypes): string | undefi
 const getIconForScope = (scope: TopologyViewTypes, scopeKey: string): ComponentType =>
   createScopeIcon(scope, scope === TopologyViewTypes.owner ? scopeKey.split('/')[0] : undefined);
 
+const isUDNManagedNADOwnerNode = (node: NodeModel): boolean =>
+  node.data?.scope === TopologyViewTypes.owner &&
+  node.data?.resourceType === ResourceType.NetworkAttachmentDefinition &&
+  [ResourceType.ClusterUserDefinedNetwork, ResourceType.UserDefinedNetwork].includes(
+    node.data.scopeKey?.split('/')[0] as ResourceType,
+  );
+
+const getScopedNodeLabel = (
+  sourceNode: NodeModel,
+  scope: TopologyViewTypes,
+  key: string,
+  isUDNManagedNAD: boolean,
+): string => {
+  if (isUDNManagedNAD) return sourceNode.label;
+  if (scope === TopologyViewTypes.network) return key.split('/').pop() || key;
+  return key;
+};
+
 const createScopeNode = (
   sourceNode: NodeModel,
   scope: TopologyViewTypes,
   key: string,
   id = `topology-scope-${scope}-${key}`,
-): NodeModel => ({
-  data: {
-    icon: getIconForScope(scope, key),
-    namespace: sourceNode.data?.namespace,
-    resourceType: sourceNode.data?.resourceType,
-    scope,
-    scopeKey: key,
+): NodeModel => {
+  const isUDNManagedNAD =
+    scope === TopologyViewTypes.owner &&
+    sourceNode.data?.resourceType === ResourceType.NetworkAttachmentDefinition &&
+    [ResourceType.ClusterUserDefinedNetwork, ResourceType.UserDefinedNetwork].includes(
+      key.split('/')[0] as ResourceType,
+    );
+
+  return {
+    data: {
+      icon: isUDNManagedNAD
+        ? getIconForResourceType(ResourceType.NetworkAttachmentDefinition)
+        : getIconForScope(scope, key),
+      namespace: sourceNode.data?.namespace,
+      // Scoped nodes are visual aggregates, but retain a representative resource so
+      // that selecting one can still open the topology drawer.
+      resource: sourceNode.data?.resource,
+      resourceType: sourceNode.data?.resourceType,
+      scope,
+      scopeKey: key,
+      status: sourceNode.status,
+    },
+    height: NODE_DIAMETER,
+    id,
+    label: getScopedNodeLabel(sourceNode, scope, key, isUDNManagedNAD),
+    shape: sourceNode.shape,
     status: sourceNode.status,
-  },
-  height: NODE_DIAMETER,
-  id,
-  label: scope === TopologyViewTypes.network ? key.split('/').pop() || key : key,
-  shape: sourceNode.shape,
-  status: sourceNode.status,
-  type: 'node',
-  width: NODE_DIAMETER,
-});
+    type: 'node',
+    width: NODE_DIAMETER,
+  };
+};
 
 const statusSeverity: Record<NodeStatus, number> = {
   [NodeStatus.danger]: 4,
@@ -333,8 +365,8 @@ const createScopedModel = (
   }
 
   if (scope === TopologyViewTypes.node) {
-    // Filter to only show node interface nodes (have data.parent set to NNS name)
-    const nodeInterfaceNodes = nodes.filter((node) => node.data?.parent);
+    // Filter to only show node interface nodes (have parent set to NNS name)
+    const nodeInterfaceNodes = nodes.filter((node) => node.parent);
 
     // Keep the existing node groups (group=true, id is simple NNS name)
     const nodeGroups = nodes.filter((node) => node.group && !node.id.includes('~'));
