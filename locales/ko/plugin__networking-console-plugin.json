@@ -500,6 +500,7 @@
   "No peer groups discovered": "검색된 피어 그룹이 없습니다",
   "No physical networks found": "No physical networks found",
   "No physical networks match the search.": "No physical networks match the search.",
+  "No pods matching the provided labels": "No pods matching the provided labels",
   "No pods matching the provided labels in the current namespace": "현재 네임스페이스에 제공된 라벨과 일치하는 pod가 없음",
   "No Pods or virtual machines currently use this network.": "No Pods or virtual machines currently use this network.",
   "No projects matched": "일치하는 프로젝트가 없음",

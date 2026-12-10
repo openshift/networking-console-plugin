@@ -509,6 +509,7 @@
   "No peer groups discovered": "Aucun groupe de pairs découvert",
   "No physical networks found": "No physical networks found",
   "No physical networks match the search.": "No physical networks match the search.",
+  "No pods matching the provided labels": "No pods matching the provided labels",
   "No pods matching the provided labels in the current namespace": "Aucun pod correspondant aux étiquettes fournies dans l’espace de noms actuel",
   "No Pods or virtual machines currently use this network.": "No Pods or virtual machines currently use this network.",
   "No projects matched": "Aucun projet ne correspond.",

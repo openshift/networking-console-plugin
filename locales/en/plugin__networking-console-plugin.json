@@ -503,6 +503,7 @@
   "No peer groups discovered": "No peer groups discovered",
   "No physical networks found": "No physical networks found",
   "No physical networks match the search.": "No physical networks match the search.",
+  "No pods matching the provided labels": "No pods matching the provided labels",
   "No pods matching the provided labels in the current namespace": "No pods matching the provided labels in the current namespace",
   "No Pods or virtual machines currently use this network.": "No Pods or virtual machines currently use this network.",
   "No projects matched": "No projects matched",

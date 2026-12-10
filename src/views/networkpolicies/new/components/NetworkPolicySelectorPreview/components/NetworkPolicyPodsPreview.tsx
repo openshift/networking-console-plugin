@@ -30,7 +30,7 @@ const NetworkPolicyPodsPreview: FC<NetworkPolicyPodsPreviewProps> = ({
 }) => {
   const { t } = useNetworkingTranslation();
   const { error, loaded, namespaces, pods, safeNsSelector, safePodSelector } =
-    useNetworkPolicyPodPreviewData({ namespaceSelector, podSelector });
+    useNetworkPolicyPodPreviewData({ namespace, namespaceSelector, podSelector });
 
   // takes the first 'MAX_PREVIEW_RESOURCES' received pods and groups them by namespace
   const preview: {
@@ -98,7 +98,9 @@ const NetworkPolicyPodsPreview: FC<NetworkPolicyPodsPreviewProps> = ({
   if (loaded && isEmpty(preview?.pods)) {
     return (
       <div data-test="pods-preview-title">
-        {t('No pods matching the provided labels in the current namespace')}
+        {namespaceSelector
+          ? t('No pods matching the provided labels')
+          : t('No pods matching the provided labels in the current namespace')}
       </div>
     );
   }
