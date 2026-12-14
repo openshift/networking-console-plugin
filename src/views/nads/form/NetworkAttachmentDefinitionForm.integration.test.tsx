@@ -57,6 +57,7 @@ describe('NetworkAttachmentDefinitionForm', () => {
 
     await selectNetworkType('Linux bridge');
     await userEvent.type(container.querySelector('input[name="bridge.bridge"]'), 'br0');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Disable container interface' }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
 
@@ -65,6 +66,7 @@ describe('NetworkAttachmentDefinitionForm', () => {
     expect(JSON.parse(posted.spec.config as string)).toMatchObject({
       bridge: 'br0',
       cniVersion: '0.3.1',
+      disableContainerInterface: true,
       type: 'bridge',
     });
     expect(posted.metadata.annotations).toMatchObject({

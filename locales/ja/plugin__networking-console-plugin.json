@@ -212,6 +212,7 @@
   "Destination CA certificate": "宛先 CA 証明書",
   "Destinations added to this rule will allow traffic from the pods defined above. Destinations in this list are combined using a logical OR operation.": "このルールに追加された宛先は、上記で定義された Pod からのトラフィックを許可します。このリストの宛先は、論理 OR 演算を使用して結合されます。",
   "Details": "詳細",
+  "Disable container interface": "",
   "Disabled": "無効",
   "Disabling MAC Security is required for nested VMs, HA firewall appliances, and NFV workloads that need to send traffic with multiple MAC addresses.": "Disabling MAC Security is required for nested VMs, HA firewall appliances, and NFV workloads that need to send traffic with multiple MAC addresses.",
   "Discovered": "Discovered",

@@ -37,6 +37,7 @@ const buildConfig = (
   const specificConfig: Record<NetworkTypeKeys, Partial<NetworkAttachmentDefinitionConfig>> = {
     [NetworkTypeKeys.cnvBridgeNetworkType]: {
       bridge: networkTypeData?.bridge,
+      disableContainerInterface: networkTypeData?.disableContainerInterface,
       ipam,
       macspoofchk: networkTypeData?.macspoofchk,
       portIsolation: networkTypeData?.portIsolation,
@@ -103,6 +104,7 @@ export const fromNADObjToFormData = (
     networkType: getLocalnetTopologyType(configParsed.type, configParsed?.topology),
     [NetworkTypeKeys.cnvBridgeNetworkType]: {
       bridge: configParsed?.bridge || null,
+      disableContainerInterface: configParsed?.disableContainerInterface,
       macspoofchk: configParsed?.macspoofchk,
       portIsolation: configParsed?.portIsolation,
       vlanTagNum: configParsed?.vlan?.toString() || '',
