@@ -15,6 +15,8 @@ import {
   TopologyLayoutType,
 } from '@views/topology/utils/constants';
 
+import { extractIngressBackends, extractRouteBackends } from './serviceBackends';
+
 const resourceTypeValues = new Set<string>(Object.values(ResourceType));
 
 export const isResourceType = (value: unknown): value is ResourceType =>
@@ -309,36 +311,6 @@ const extractIPValues = (resource: unknown): string[] => {
   addSubnets(r?.spec?.layer3);
 
   return values;
-};
-
-const extractIngressBackends = (ingress: IoK8sApiNetworkingV1Ingress): string[] => {
-  const backends: string[] = [];
-  const defaultService = ingress.spec?.defaultBackend?.service?.name;
-  if (defaultService) {
-    backends.push(defaultService);
-  }
-  ingress.spec?.rules?.forEach((rule) => {
-    rule.http?.paths?.forEach((path) => {
-      const serviceName = path.backend?.service?.name;
-      if (serviceName) {
-        backends.push(serviceName);
-      }
-    });
-  });
-  return backends;
-};
-
-const extractRouteBackends = (route: RouteKind): string[] => {
-  const backends: string[] = [];
-  if (route.spec?.to?.name) {
-    backends.push(route.spec.to.name);
-  }
-  route.spec?.alternateBackends?.forEach((backend) => {
-    if (backend.name) {
-      backends.push(backend.name);
-    }
-  });
-  return backends;
 };
 
 const extractAttributeValues = (node: NodeModel, attribute: FilterAttribute): string[] => {

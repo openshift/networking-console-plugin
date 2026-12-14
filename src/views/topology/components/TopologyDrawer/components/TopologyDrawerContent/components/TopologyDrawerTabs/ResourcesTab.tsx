@@ -6,7 +6,7 @@ import { ResourceType } from '@views/topology/utils/constants';
 import NetworkResourcesTab from './NetworkResourcesTab';
 import WorkloadResourcesTab from './WorkloadResourcesTab';
 
-const ResourcesTab: FC = () => {
+const ResourcesTab: FC<{ compact?: boolean }> = ({ compact }) => {
   const { selectedNode } = useTopologyContext();
 
   if (!selectedNode) return null;
@@ -18,7 +18,7 @@ const ResourcesTab: FC = () => {
       return <NetworkResourcesTab />;
     case ResourceType.Pod:
     case ResourceType.VirtualMachine:
-      return <WorkloadResourcesTab />;
+      return <WorkloadResourcesTab compact={compact} />;
     default:
       return null;
   }

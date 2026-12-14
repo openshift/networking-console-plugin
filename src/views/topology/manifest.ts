@@ -1,8 +1,15 @@
-import { HrefNavItem, RoutePage } from '@openshift-console/dynamic-plugin-sdk';
+import { ActionProvider, HrefNavItem, RoutePage } from '@openshift-console/dynamic-plugin-sdk';
 import {
   ConsolePluginBuildMetadata,
   EncodedExtension,
 } from '@openshift-console/dynamic-plugin-sdk-webpack';
+
+import {
+  CONFIGURATION_PANEL,
+  CONFIGURATION_RESOURCE_KINDS,
+  ConfigurationPanel,
+  NETOBSERV_LINKS,
+} from './utils/integrationExtensions';
 
 export const TopologyExtensions: EncodedExtension[] = [
   {
@@ -30,8 +37,25 @@ export const TopologyExtensions: EncodedExtension[] = [
     },
     type: 'console.navigation/href',
   } as EncodedExtension<HrefNavItem>,
+  {
+    properties: {
+      contextId: NETOBSERV_LINKS,
+      provider: { $codeRef: 'netobservConfigurationActions.useNetObservConfigurationActions' },
+    },
+    type: 'console.action/provider',
+  } as EncodedExtension<ActionProvider>,
+  {
+    properties: {
+      component: { $codeRef: 'TopologyConfigurationPanel' },
+      kinds: [...CONFIGURATION_RESOURCE_KINDS],
+      supportsNamespace: true,
+    },
+    type: CONFIGURATION_PANEL,
+  } as EncodedExtension<ConfigurationPanel>,
 ];
 
 export const TopologyExposedModules: ConsolePluginBuildMetadata['exposedModules'] = {
+  netobservConfigurationActions: './views/topology/hooks/useNetObservConfigurationActions.ts',
   Topology: './views/topology/TopologyPage.tsx',
+  TopologyConfigurationPanel: './views/topology/components/TopologyConfigurationPanel.tsx',
 };

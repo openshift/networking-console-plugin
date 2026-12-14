@@ -15,7 +15,7 @@ import { ResourceType } from '@views/topology/utils/constants';
 
 import { getWorkloadAttachments, getWorkloadPrimaryNetwork } from './resourcesUtils';
 
-const WorkloadResourcesTab: FC = () => {
+const WorkloadResourcesTab: FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { t } = useNetworkingTranslation();
   const { resources, selectedNode } = useTopologyContext();
 
@@ -32,11 +32,13 @@ const WorkloadResourcesTab: FC = () => {
   );
 
   return (
-    <div className="pf-v6-u-pt-md">
-      <Title headingLevel="h2" size="lg">
-        {t('Network attachment')}
-      </Title>
-      <DescriptionList className="pf-v6-u-mt-md">
+    <div className={compact ? undefined : 'pf-v6-u-pt-md'}>
+      {!compact && (
+        <Title headingLevel="h2" size="lg">
+          {t('Network attachment')}
+        </Title>
+      )}
+      <DescriptionList className={compact ? 'pf-v6-u-mt-sm' : 'pf-v6-u-mt-md'}>
         <DescriptionListItem
           description={
             primaryNetwork ? (
@@ -80,7 +82,7 @@ const WorkloadResourcesTab: FC = () => {
           term={t('Interface')}
         />
       </DescriptionList>
-      {!attachments.length && (
+      {!compact && !attachments.length && (
         <EmptyState titleText={t('No secondary network attachments')}>
           <EmptyStateBody>
             {t('This workload has no configured Multus network attachments.')}

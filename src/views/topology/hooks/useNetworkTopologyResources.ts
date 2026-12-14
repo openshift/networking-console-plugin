@@ -16,7 +16,6 @@ import {
 } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
 import {
   K8sResourceCommon,
-  useActiveNamespace,
   useFlag,
   useK8sWatchResource,
   useK8sWatchResources,
@@ -26,7 +25,6 @@ import { FLAG_KUBEVIRT } from '@utils/flags/consts';
 import useProjects from '@utils/hooks/useProjects/useProjects';
 import {
   ClusterUserDefinedNetworkModelGroupVersionKind,
-  IngressModel,
   NodeNetworkConfigurationEnactmentModelGroupVersionKind,
   NodeNetworkConfigurationPolicyModelGroupVersionKind,
   NodeNetworkStateModelGroupVersionKind,
@@ -39,6 +37,7 @@ import {
   podHasSecondaryNetworks,
   vmHasSecondaryNetworks,
 } from '@views/topology/utils/filteringUtils';
+import { ResourceIdentity } from '@views/topology/utils/integration';
 
 export type NetworkTopologyResources = {
   clusterUserDefinedNetworks: ClusterUserDefinedNetworkKind[];
@@ -58,8 +57,11 @@ type UseNetworkTopologyResourcesResult = {
   resources: NetworkTopologyResources;
 };
 
-const useNetworkTopologyResources = (): UseNetworkTopologyResourcesResult => {
-  const [activeNamespace] = useActiveNamespace();
+const useNetworkTopologyResources = (
+  activeNamespace: string,
+  focus?: ResourceIdentity,
+): UseNetworkTopologyResourcesResult => {
+  const { kind: focusKind, name: focusName, namespace: focusNamespace } = focus ?? {};
   const [projects, projectsLoaded] = useProjects();
   const kubevirtEnabled = useFlag(FLAG_KUBEVIRT);
 
@@ -71,11 +73,6 @@ const useNetworkTopologyResources = (): UseNetworkTopologyResourcesResult => {
   const watchedResources = useK8sWatchResources({
     clusterUserDefinedNetworks: {
       groupVersionKind: ClusterUserDefinedNetworkModelGroupVersionKind,
-      isList: true,
-      ...namespaceProperties,
-    },
-    ingresses: {
-      groupVersionKind: modelToGroupVersionKind(IngressModel),
       isList: true,
       ...namespaceProperties,
     },
@@ -132,15 +129,28 @@ const useNetworkTopologyResources = (): UseNetworkTopologyResourcesResult => {
 
   const filteredPods = useMemo(() => {
     const pods = (watchedResources.pods.data ?? []) as IoK8sApiCoreV1Pod[];
-    return pods.filter(podHasSecondaryNetworks).filter((pod) => !isVirtLauncherPod(pod));
-  }, [watchedResources.pods.data]);
+    return pods.filter(
+      (pod) =>
+        !isVirtLauncherPod(pod) &&
+        (podHasSecondaryNetworks(pod) ||
+          (focusKind === 'Pod' &&
+            pod.metadata?.name === focusName &&
+            pod.metadata?.namespace === focusNamespace)),
+    );
+  }, [watchedResources.pods.data, focusKind, focusName, focusNamespace]);
 
   const filteredVMs = useMemo(() => {
     if (!kubevirtEnabled) return [];
 
     const vms = virtualMachinesData ?? [];
-    return vms.filter(vmHasSecondaryNetworks);
-  }, [kubevirtEnabled, virtualMachinesData]);
+    return vms.filter(
+      (vm) =>
+        vmHasSecondaryNetworks(vm) ||
+        (['VirtualMachine', 'VirtualMachineInstance'].includes(focusKind ?? '') &&
+          vm.metadata?.name === focusName &&
+          vm.metadata?.namespace === focusNamespace),
+    );
+  }, [kubevirtEnabled, virtualMachinesData, focusKind, focusName, focusNamespace]);
 
   const resources: NetworkTopologyResources = {
     clusterUserDefinedNetworks: watchedResources.clusterUserDefinedNetworks
