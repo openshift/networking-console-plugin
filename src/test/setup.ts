@@ -25,33 +25,6 @@ const translations = JSON.parse(
   ),
 ) as Record<string, string>;
 
-if (!i18next.isInitialized) {
-  void i18next.use(initReactI18next).init({
-    defaultNS: namespace,
-    fallbackLng: 'en',
-    initAsync: false,
-    interpolation: { escapeValue: false },
-    // The catalog is flat and its keys contain dots (128 such keys).
-    keySeparator: false,
-    lng: 'en',
-    ns: [namespace],
-    nsSeparator: '~',
-    react: { useSuspense: false },
-    resources: { en: { [namespace]: translations } },
-  });
-}
-
-// The console injects SERVER_FLAGS into the page; modules read it at import time
-// for URLs such as the Prometheus base path.
-const consoleGlobals = globalThis as {
-  SERVER_FLAGS?: Record<string, string>;
-} & typeof globalThis;
-consoleGlobals.SERVER_FLAGS = {
-  prometheusBaseURL: '/api/prometheus',
-  prometheusTenancyBaseURL: '/api/prometheus-tenancy',
-  ...consoleGlobals.SERVER_FLAGS,
-};
-
 /* Console output is captured and asserted instead of printed: jest's reporter
  * only shows per-test console output in verbose mode, which CI does not use, so
  * a new React or PatternFly warning would otherwise be invisible there. Capturing
@@ -69,6 +42,35 @@ const recordConsole =
 
 console.error = recordConsole('error');
 console.warn = recordConsole('warn');
+
+if (!i18next.isInitialized) {
+  void i18next.use(initReactI18next).init({
+    debug: false,
+    defaultNS: namespace,
+    fallbackLng: 'en',
+    initAsync: false,
+    interpolation: { escapeValue: false },
+    // The catalog is flat and its keys contain dots (128 such keys).
+    keySeparator: false,
+    lng: 'en',
+    ns: [namespace],
+    nsSeparator: '~',
+    react: { useSuspense: false },
+    resources: { en: { [namespace]: translations } },
+    showSupportNotice: false,
+  });
+}
+
+// The console injects SERVER_FLAGS into the page; modules read it at import time
+// for URLs such as the Prometheus base path.
+const consoleGlobals = globalThis as {
+  SERVER_FLAGS?: Record<string, string>;
+} & typeof globalThis;
+consoleGlobals.SERVER_FLAGS = {
+  prometheusBaseURL: '/api/prometheus',
+  prometheusTenancyBaseURL: '/api/prometheus-tenancy',
+  ...consoleGlobals.SERVER_FLAGS,
+};
 
 /* Model plurals come from the plugin's own registry. They are imported here
  * rather than by the shim because the shim is already on the import path of that

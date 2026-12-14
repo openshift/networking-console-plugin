@@ -50,8 +50,9 @@ const UDNSubnets: FC<UDNSubnetsProps> = ({
     value: UserDefinedNetworkSubnet,
   ) => {
     event.preventDefault();
-    subnets[idx] = value;
-    onSubnetsChange(subnets);
+    const next = [...subnets];
+    next[idx] = value;
+    onSubnetsChange(next);
   };
 
   const removeAll = () => {
@@ -139,7 +140,10 @@ const UDNSubnets: FC<UDNSubnetsProps> = ({
       isExpanded
       toggleAriaLabel="Subnets"
     >
-      {subnets.map((subnet, idx) => getRow(subnet, idx))}
+      {/* Subnets are append-only per OVN contract (no reorder/remove of existing entries); index is stable here. */}
+      {subnets.map((subnet, idx) => (
+        <React.Fragment key={`${idPrefix}-${idx}`}>{getRow(subnet, idx)}</React.Fragment>
+      ))}
     </FormFieldGroupExpandable>
   );
 };

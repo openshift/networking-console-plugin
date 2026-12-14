@@ -1,6 +1,6 @@
 import React, { FC } from 'react';
 import { LinkifyIt } from 'linkify-it';
-import tlds from 'tlds';
+import tlds from 'tlds' with { type: 'json' };
 
 const linkify = new LinkifyIt();
 linkify.tlds(tlds).set({ fuzzyLink: true });
