@@ -98,3 +98,16 @@ export const sortByEndpointHealthStatus = <T, K extends keyof T>(
 
   return data.sort(compareFunction);
 };
+
+/**
+ * Compares all types by converting them to string.
+ * Nullish entities are converted to empty string.
+ */
+export const universalComparator = (a: unknown, b: unknown, locale?: string): number =>
+  localeCompare(String(a ?? ''), String(b ?? ''), locale);
+
+/**
+ * Uses native string localCompare method with numeric option enabled.
+ */
+export const localeCompare = (a: string, b: string, locale?: string): number =>
+  a.localeCompare(b, locale, { numeric: true });
