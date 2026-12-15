@@ -2,18 +2,29 @@
 # See the OWNERS docs: https://git.k8s.io/community/contributors/guide/owners.md
 
 approvers:
-  - tnisan
-  - vojtechszocs
-  - pcbailey
-  - metalice
   - avivtur
-  - hstastna
+  - lkladnit
+  - parthivk100
+  - pcbailey
+  - rszwajko
+  - ronlavi2412
+  - sjd78
+emeritus_approvers:
+  - cybertron
+  - metalice
   - upalatucci
+  - vojtechszocs
 reviewers:
-  - tnisan
-  - metalice
-  - pcbailey
+  - adamviktora
   - avivtur
-  - vojtechszocs
-  - hstastna
+  - batyana
+  - galkremer1
+  - lkladnit
+  - metalice
+  - parthivk100
+  - pcbailey
+  - rszwajko
+  - ronlavi2412
+  - sjd78
   - upalatucci
+  - vojtechszocs
