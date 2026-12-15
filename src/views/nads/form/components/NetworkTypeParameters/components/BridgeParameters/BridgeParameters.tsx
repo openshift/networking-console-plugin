@@ -46,6 +46,19 @@ const BridgeParameters: FC = () => {
       <Controller
         control={control}
         defaultValue={false as never}
+        name={`${NetworkTypeKeys.cnvBridgeNetworkType}.disableContainerInterface`}
+        render={({ field: { onChange, value } }) => (
+          <Checkbox
+            id={`${NetworkTypeKeys.cnvBridgeNetworkType}.disableContainerInterface`}
+            isChecked={value}
+            label={t('Disable container interface')}
+            onChange={onChange}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        defaultValue={false as never}
         name={`${NetworkTypeKeys.cnvBridgeNetworkType}.portIsolation`}
         render={({ field: { onChange, value } }) => (
           <Checkbox

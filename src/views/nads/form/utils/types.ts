@@ -31,6 +31,7 @@ export const networkTypes: Record<NetworkTypeKeysType, string> = {
 export type NetworkAttachmentDefinitionFormInput = {
   [NetworkTypeKeys.cnvBridgeNetworkType]?: {
     bridge: string;
+    disableContainerInterface?: boolean;
     macspoofchk?: boolean;
     portIsolation?: boolean;
     vlanTagNum?: string;

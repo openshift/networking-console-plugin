@@ -21,6 +21,7 @@ export type NetworkAttachmentDefinitionPlugin = {
 export type NetworkAttachmentDefinitionConfig = {
   bridge?: string;
   cniVersion: string;
+  disableContainerInterface?: boolean;
   excludeSubnets?: string;
   ipam?: IPAMConfig;
   isGateway?: true;
