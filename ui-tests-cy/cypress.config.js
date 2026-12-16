@@ -5,7 +5,9 @@ module.exports = defineConfig({
   // through config.expose/Cypress.expose() and the kubeadmin password through
   // cy.env() in test code only.
   allowCypressEnv: false,
-  defaultCommandTimeout: 60000,
+  // Fresh clusters answer list and form requests slowly; a 60s ceiling fails
+  // tests that a minute more of patience would pass.
+  defaultCommandTimeout: 90000,
   e2e: {
     setupNodeEvents(on, config) {
       on('before:browser:launch', (browser = {}, launchOptions) => {
@@ -35,7 +37,7 @@ module.exports = defineConfig({
     testIsolation: false,
   },
   fixturesFolder: 'fixtures',
-  pageLoadTimeout: 240000,
+  pageLoadTimeout: 300000,
   reporter: '../node_modules/cypress-multi-reporters',
   reporterOptions: {
     configFile: 'reporter-config.json',

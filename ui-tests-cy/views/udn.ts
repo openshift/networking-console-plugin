@@ -19,9 +19,9 @@ export const createUDN = (project: string, subnet: string) => {
     expect(formOpen || $body.find(CREATE_ITEM).length, 'create form or create dropdown').to.be.ok;
   });
   cy.get('body').then(($body) => {
-    if ($body.find(CREATE_ITEM).length) {
-      cy.get(CREATE_ITEM).find('button').click();
-    }
+    // Click the captured node: re-querying lets the menu close before the click.
+    const $item = $body.find(CREATE_ITEM);
+    if ($item.length) cy.wrap($item).find('button').click();
   });
   cy.checkTitle('Create UserDefinedNetwork', MINUTE);
   cy.get('#typeahead-select-input').find('input').type(project);

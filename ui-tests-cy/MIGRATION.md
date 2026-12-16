@@ -42,14 +42,14 @@ Created specs (10 files):
 
 - `tests/setup/login.cy.ts` — login verification
 - `tests/setup/visit-pages.cy.ts` — page navigation checks
-- `tests/networking/nad-bridge.cy.ts` — create bridge NAD
-- `tests/networking/nad-localnet.cy.ts` — create + delete localnet NAD
-- `tests/networking/nad-ovn.cy.ts` — create L2 overlay NAD
-- `tests/networking/udn.cy.ts` — create UDN, create CUDN, delete CUDN
-- `tests/networking/net-policies.cy.ts` — create NetworkPolicy with form
-- `tests/networking/services.cy.ts` — create Service with YAML
-- `tests/networking/routes.cy.ts` — create Route with form
-- `tests/networking/ingresses.cy.ts` — create Ingress with YAML
+- `tests/downstream/nad-bridge.cy.ts` — create bridge NAD
+- `tests/downstream/nad-localnet.cy.ts` — create + delete localnet NAD
+- `tests/downstream/nad-ovn.cy.ts` — create L2 overlay NAD
+- `tests/downstream/udn.cy.ts` — create UDN, create CUDN, delete CUDN
+- `tests/downstream/net-policies.cy.ts` — create NetworkPolicy with form
+- `tests/downstream/services.cy.ts` — create Service with YAML
+- `tests/downstream/routes.cy.ts` — create Route with form
+- `tests/downstream/ingresses.cy.ts` — create Ingress with YAML
 
 ### 2026-08-12 — Hot-cluster CI infrastructure
 

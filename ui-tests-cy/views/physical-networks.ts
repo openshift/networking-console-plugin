@@ -1,5 +1,5 @@
 import { getPublicEnv } from '../support/env';
-import { TEST_NS } from '../utils/const/base';
+import { MINUTE, TEST_NS } from '../utils/const/base';
 
 const K8S_API = '/api/kubernetes';
 
@@ -119,15 +119,15 @@ export const createSeededPolicy = (): Cypress.Chainable<SeedResult> =>
     },
   });
 
-const deleteByUrl = (url: string): Cypress.Chainable<boolean> =>
-  csrfHeaders().then((headers) =>
-    cy
-      .request({ failOnStatusCode: false, headers, method: 'DELETE', url })
-      .then(({ status }) => status < 300 || status === 404),
-  );
+const deleteByExec = (args: string): Cypress.Chainable<boolean> =>
+  cy
+    .exec(`oc delete ${args}`, { failOnNonZeroExit: false, timeout: 2 * MINUTE })
+    .then((result) => result?.exitCode === 0);
 
 export const deleteLocalnetNAD = (): Cypress.Chainable<boolean> =>
-  deleteByUrl(`${NAD_COLLECTION}/${LOCALNET_NAD_NAME}`);
+  deleteByExec(`net-attach-def ${LOCALNET_NAD_NAME} -n ${TEST_NS} --ignore-not-found --wait=false`);
 
 export const deleteSeededPolicy = (): Cypress.Chainable<boolean> =>
-  deleteByUrl(`${NNCP_COLLECTION}/${SEEDED_POLICY_NAME}`);
+  deleteByExec(
+    `nodenetworkconfigurationpolicy ${SEEDED_POLICY_NAME} --ignore-not-found --wait=false`,
+  );

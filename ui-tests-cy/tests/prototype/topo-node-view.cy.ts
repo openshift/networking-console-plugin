@@ -6,9 +6,9 @@ import {
   prototypeSvgText,
   prototypeViewToggle,
   visitPrototypeTopology,
-} from '../../../views/topology';
+} from '../../views/topology';
 
-prototypeDescribe('OCPNETUI-136: Network topology node view', () => {
+prototypeDescribe('OCPNETUI-136: Network configuration node view', () => {
   beforeEach(() => {
     visitPrototypeTopology();
   });

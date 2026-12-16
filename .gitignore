@@ -15,3 +15,4 @@ HANDOFF.md
 # Python bytecode from the skill MCP servers
 __pycache__/
 *.pyc
+cypress/gui-test-screenshots/

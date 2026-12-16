@@ -1,0 +1,69 @@
+# One instance of every network resource type the topology page can render, so
+# the resource-type filter can be exercised in a single namespace.
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: topo-bridge
+  namespace: ${TOPO_NS}
+  labels:
+    e2e.networking-console-plugin/suite: topo
+  annotations:
+    k8s.v1.cni.cncf.io/resourceName: bridge.network.kubevirt.io/br0
+spec:
+  config: |
+    {
+      "cniVersion": "0.3.1",
+      "name": "topo-bridge",
+      "type": "cnv-bridge",
+      "bridge": "br0",
+      "vlan": 120
+    }
+---
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: topo-ovn
+  namespace: ${TOPO_NS}
+  labels:
+    e2e.networking-console-plugin/suite: topo
+spec:
+  config: |
+    {
+      "cniVersion": "0.3.1",
+      "name": "topo-ovn",
+      "type": "ovn-k8s-cni-overlay",
+      "topology": "layer2",
+      "netAttachDefName": "${TOPO_NS}/topo-ovn",
+      "subnets": "10.230.0.0/24"
+    }
+---
+apiVersion: k8s.ovn.org/v1
+kind: UserDefinedNetwork
+metadata:
+  name: topo-udn
+  namespace: ${TOPO_NS}
+  labels:
+    e2e.networking-console-plugin/suite: topo
+spec:
+  topology: Layer2
+  layer2:
+    role: Primary
+    subnets:
+      - 10.231.0.0/24
+---
+apiVersion: k8s.ovn.org/v1
+kind: ClusterUserDefinedNetwork
+metadata:
+  name: topo-cudn
+  labels:
+    e2e.networking-console-plugin/suite: topo
+spec:
+  namespaceSelector:
+    matchLabels:
+      e2e.networking-console-plugin/cudn: member
+  network:
+    topology: Layer2
+    layer2:
+      role: Secondary
+      subnets:
+        - 10.232.0.0/24

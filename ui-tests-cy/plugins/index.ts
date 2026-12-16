@@ -1,4 +1,3 @@
-const https = require('https');
 const wp = require('@cypress/webpack-preprocessor');
 const fs = require('fs');
 const path = require('path');
@@ -7,18 +6,11 @@ const { execSync } = require('child_process');
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-const PROTOTYPE_TOPOLOGY_URL =
-  'https://openshift-platform-prototype.vercel.app/networking/topology';
-
 // Only read kubeadmin-password for console URLs on our own cluster domain.
 const TRUSTED_CLUSTER_DOMAIN = 'rhos-psi.cnv-qe.rhood.us';
 const CONSOLE_HOST_RE = new RegExp(
   `^https:\\/\\/console-openshift-console\\.apps\\.([a-z0-9][a-z0-9.-]*?)\\.${TRUSTED_CLUSTER_DOMAIN.replace(/\./g, '\\.')}\\/?$`,
 );
-
-// Physical network name that utils/const/nad.ts (NAD_LOCALNET.bridge) enters in
-// the NAD form; the form only accepts names present in the OVN bridge mappings.
-const LOCALNET_PHYSICAL_NETWORK = 'br0';
 
 module.exports = async (on, config) => {
   const options = {
@@ -42,6 +34,7 @@ module.exports = async (on, config) => {
   let consoleErrorText = null;
   let screenshotIndex = 0;
   const errorDetailsDir = path.resolve(__dirname, '../gui-test-screenshots/error-details');
+  const skipLogPath = path.resolve(__dirname, '../gui-test-screenshots/skip-log.txt');
 
   const isConsoleErrorDetailsShot = (details) => {
     const name = String(details.name || '');
@@ -79,6 +72,19 @@ module.exports = async (on, config) => {
         }
       } catch {
         // ignore
+      }
+      return null;
+    },
+    // Surface skip reasons in the CI log and persist them next to the test
+    // artifacts so reports can annotate pending tests.
+    logSkip(message: string) {
+      const line = `[cypress-skip] ${message}`;
+      console.log(line);
+      try {
+        fs.mkdirSync(path.dirname(skipLogPath), { recursive: true });
+        fs.appendFileSync(skipLogPath, `${line}\n`);
+      } catch {
+        // the CI log line above is the primary channel
       }
       return null;
     },
@@ -134,38 +140,40 @@ module.exports = async (on, config) => {
   const readFlag = (name) => process.env[name] ?? config.env?.[name] ?? config.expose?.[name];
 
   // Public configuration: exposed to browser code via Cypress.expose().
-  // The prototype specs live on an external host. Probe it once here so they
-  // are skipped deterministically when the agent has no external egress
-  // (a failed cy.request inside the spec would fail the suite instead).
-  const prototypeReachable = await new Promise<boolean>((resolve) => {
-    const req = https.get(PROTOTYPE_TOPOLOGY_URL, { timeout: 5000 }, (res) => {
-      res.resume();
-      resolve(Number(res.statusCode) < 500);
-    });
-    req.on('timeout', () => {
-      req.destroy();
-      resolve(false);
-    });
-    req.on('error', () => resolve(false));
-  });
-
-  // The NAD form validates the physical network name against the cluster's
-  // OVN bridge mappings, so a secondary-localnet NAD cannot be created when
-  // none are configured. Probe once here so specs can skip deterministically.
-  let hasOvnBridgeMappings = false;
+  // The NAD form validates the physical network name against the localnet names
+  // that NMState reports on NodeNetworkStates (see useOVNBridgeMappings in
+  // src/views/nads/form/hooks), so probe that same source: the ovnkube-config
+  // ConfigMap carries no bridge-mappings on clusters configured via NNCP/NNS.
+  // SR-IOV is optional: the NAD form hides the type when no SriovNetworkNodePolicy exists,
+  // so detection gates the SR-IOV suite the same way NMState gates its suite.
+  let sriovAvailable = false;
   try {
-    const ovnkubeConf = execSync('oc get cm ovnkube-config -n openshift-ovn-kubernetes -o yaml', {
+    const out = execSync('oc get crd sriovnetworknodepolicies.sriovnetwork.openshift.io -o name', {
       encoding: 'utf-8',
-      timeout: 30000,
+      timeout: 15000,
     });
-    // bridge-mappings entries are "<physical-network>:<bridge>"; the NAD form
-    // validates the physical-network side, which is what the fixture types in.
-    const mappings = ovnkubeConf.match(/bridge-mappings\s*=\s*"?([^"\n]*)"?/);
-    const physicalNetworks = (mappings?.[1] || '')
-      .split(',')
-      .map((pair) => pair.split(':')[0].trim())
-      .filter(Boolean);
-    hasOvnBridgeMappings = physicalNetworks.includes(LOCALNET_PHYSICAL_NETWORK);
+    sriovAvailable = out.trim().length > 0;
+  } catch {
+    sriovAvailable = false;
+  }
+
+  let localnetNames = [];
+  try {
+    const states = JSON.parse(
+      execSync('oc get nodenetworkstate -o json', {
+        encoding: 'utf-8',
+        timeout: 30000,
+      }),
+    );
+    const names = new Set();
+    (states.items || []).forEach((state) => {
+      const mappings = state?.status?.currentState?.ovn?.['bridge-mappings'] || [];
+      mappings.forEach((mapping) => {
+        if (!mapping?.localnet || mapping.state === 'absent') return;
+        names.add(String(mapping.localnet));
+      });
+    });
+    localnetNames = [...names];
   } catch {
     // oc unavailable or cluster unreachable — treat as absent
   }
@@ -174,10 +182,10 @@ module.exports = async (on, config) => {
     ALLOW_CLUSTER_WRITES: readFlag('ALLOW_CLUSTER_WRITES'),
     HIDE_XHR: readFlag('HIDE_XHR'),
     NON_PRIV: readFlag('NON_PRIV'),
-    OVN_HAS_BRIDGE_MAPPINGS: String(hasOvnBridgeMappings),
-    PROTOTYPE_TOPOLOGY_REACHABLE: String(prototypeReachable),
+    OVN_LOCALNET_NAMES: localnetNames.join(','),
     RUN_ID: readFlag('RUN_ID'),
     SIMULATE_NMSTATE_ABSENT: readFlag('SIMULATE_NMSTATE_ABSENT'),
+    SRIOV_AVAILABLE: String(sriovAvailable),
   };
   Object.keys(DEFAULTS).forEach((name) => {
     exposed[name] = ns(name);
