@@ -11,7 +11,8 @@ import {
 import { safeSelector, selectorError } from '@utils/utils/selector';
 
 type UseNetworkPolicyPodPreviewDataArgs = {
-  namespaceSelector: string[][];
+  namespace?: string;
+  namespaceSelector?: string[][];
   podSelector: string[][];
 };
 
@@ -29,10 +30,12 @@ type UseNetworkPolicyPodPreviewData = (
 ) => UseNetworkPolicyPodPreviewDataReturnValues;
 
 const useNetworkPolicyPodPreviewData: UseNetworkPolicyPodPreviewData = ({
+  namespace: policyNamespace,
   namespaceSelector,
   podSelector,
 }) => {
-  const [namespace] = useActiveNamespace();
+  const [activeNamespace] = useActiveNamespace();
+  const namespace = policyNamespace ?? activeNamespace;
 
   const [safeNsSelector, offendingNsSelector] = useMemo(
     () => safeSelector(namespaceSelector),
@@ -44,12 +47,23 @@ const useNetworkPolicyPodPreviewData: UseNetworkPolicyPodPreviewData = ({
     [podSelector],
   );
 
-  const [pods, loadedPods, podsError] = useK8sWatchResource<IoK8sApiCoreV1Pod[]>({
-    isList: true,
-    kind: PodModel.kind,
-    namespace,
-    selector: safePodSelector,
-  });
+  // When a namespace selector is present (cross-namespace peers), list pods
+  // cluster-wide and let the preview filter by matched namespaces.
+  // Otherwise keep the preview scoped to the policy/active namespace.
+  const [pods, loadedPods, podsError] = useK8sWatchResource<IoK8sApiCoreV1Pod[]>(
+    namespaceSelector
+      ? {
+          isList: true,
+          kind: PodModel.kind,
+          selector: safePodSelector,
+        }
+      : {
+          isList: true,
+          kind: PodModel.kind,
+          namespace,
+          selector: safePodSelector,
+        },
+  );
 
   const [namespaces, loadedNamespaces, namespacesError] = useK8sWatchResource<K8sResourceCommon[]>({
     isList: true,
