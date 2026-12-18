@@ -1,4 +1,4 @@
-// This logic is replicated from k8s (at this writing, Kubernetes 1.17)
+// This logic is replicated from Kubernetes pod printers.
 
 import * as _ from 'lodash';
 
@@ -6,7 +6,7 @@ import {
   IoK8sApiCoreV1ContainerStatus,
   IoK8sApiCoreV1Pod,
 } from '@kubevirt-ui-ext/kubevirt-api/kubernetes';
-import { K8sResourceCommon, PrometheusResponse } from '@openshift-console/dynamic-plugin-sdk';
+import type { K8sResourceCommon, PrometheusResponse } from '@openshift-console/dynamic-plugin-sdk';
 import { SortByDirection } from '@patternfly/react-table';
 import { getName, getNamespace } from '@utils/resources/shared';
 
@@ -32,14 +32,23 @@ export const getPodPhase = (pod: IoK8sApiCoreV1Pod): PodPhase => {
 
   let initializing = false;
   let phase = pod.status.phase || pod.status.reason;
+  const restartableInitContainerNames = new Set(
+    pod.spec?.initContainers
+      ?.filter(({ restartPolicy }) => restartPolicy === 'Always')
+      .map(({ name }) => name),
+  );
 
   _.each(
     pod.status.initContainerStatuses,
     (container: IoK8sApiCoreV1ContainerStatus, i: number) => {
-      const { terminated, waiting } = container.state;
+      const { running, terminated, waiting } = container.state;
       if (terminated && terminated.exitCode === 0) {
         return true;
       }
+
+      // A running init container with restartPolicy: Always is a native sidecar.
+      // It starts before regular containers but does not block pod initialization.
+      if (running && restartableInitContainerNames.has(container.name)) return true;
 
       initializing = true;
       if (terminated && terminated.reason) {
