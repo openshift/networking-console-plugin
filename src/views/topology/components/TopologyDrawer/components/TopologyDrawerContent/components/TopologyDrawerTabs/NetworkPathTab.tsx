@@ -6,6 +6,7 @@ import {
   ResourceLink,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { Card, CardBody, CardTitle, Label, Stack, StackItem, Title } from '@patternfly/react-core';
+import UnorderedList from '@utils/components/UnorderedList/UnorderedList';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
 import { getNNSInterfaces } from '@utils/resources/nmstate/NodeNetworkStates/selectors';
 import { getName, getNamespace } from '@utils/resources/shared';
@@ -19,7 +20,7 @@ import { getResourceID } from '@views/topology/utils/dataTransformation/resource
 import { getNodeInterfacePath, getNodeInterfacePathKind } from './utils/nodeInterfaceDrawerUtils';
 import { TopologyPathResource } from './types';
 
-const NetworkPathTab: FC = () => {
+const NetworkPathTab: FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { t } = useNetworkingTranslation();
   const { resources, selectedNode } = useTopologyContext();
 
@@ -54,6 +55,25 @@ const NetworkPathTab: FC = () => {
   }, [resources, selectedNode]);
 
   if (!selectedNode) return null;
+
+  if (compact) {
+    const connections = pathResources.slice(1);
+    return connections.length ? (
+      <UnorderedList className="pf-v6-u-mt-sm">
+        {connections.map(({ id, resource }) => (
+          <li key={id}>
+            <ResourceLink
+              groupVersionKind={getGroupVersionKindForResource(resource)}
+              name={getName(resource)}
+              namespace={getNamespace(resource)}
+            />
+          </li>
+        ))}
+      </UnorderedList>
+    ) : (
+      <p className="pf-v6-u-mt-sm">{t('No resources found')}</p>
+    );
+  }
 
   if (isNodeInterfaceSelected(selectedNode)) {
     if (!nodeInterfacePath) return null;

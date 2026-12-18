@@ -6,6 +6,8 @@ import DetailsSectionTitle from '@utils/components/DetailsSectionTitle/DetailsSe
 import Loading from '@utils/components/Loading/Loading';
 import { useNetworkingTranslation } from '@utils/hooks/useNetworkingTranslation';
 import IngressDetailsSection from '@views/ingresses/details/tabs/details/components/IngressDetailsSection/IngressDetailsSection';
+import ResourceObservability from '@views/topology/components/ResourceObservability';
+import { extractIngressBackends } from '@views/topology/utils/serviceBackends';
 
 import IngressRulesSection from './components/IngressRulesSection/IngressRulesSection';
 
@@ -17,6 +19,9 @@ const IngressDetailsTab: FC<IngressDetailsTabProps> = ({ obj: ingress }) => {
   const { t } = useNetworkingTranslation();
 
   if (!ingress) return <Loading />;
+
+  const { name, namespace } = ingress.metadata ?? {};
+  const backendServices = extractIngressBackends(ingress);
 
   return (
     <>
@@ -31,6 +36,12 @@ const IngressDetailsTab: FC<IngressDetailsTabProps> = ({ obj: ingress }) => {
       <PageSection>
         <IngressRulesSection ingress={ingress} />
       </PageSection>
+      {name && namespace && backendServices.length > 0 && (
+        <ResourceObservability
+          backendServices={backendServices}
+          resource={{ kind: 'Ingress', name, namespace }}
+        />
+      )}
     </>
   );
 };

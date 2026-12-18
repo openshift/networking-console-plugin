@@ -1,4 +1,5 @@
-import React, { FC } from 'react';
+import React, { FC, useCallback } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { DocumentTitle, useActiveNamespace, useFlag } from '@openshift-console/dynamic-plugin-sdk';
 import {
@@ -17,14 +18,21 @@ import { SOFTWARE_CATALOG_NMSTATE_PATH } from '@views/physical-networks/utils/co
 import Topology from '@views/topology/components/Topology';
 import { TopologyContextProvider } from '@views/topology/context/TopologyContext';
 import useNetworkTopologyResources from '@views/topology/hooks/useNetworkTopologyResources';
+import { clearTopologyFocus, topologyFocusFromURL } from '@views/topology/utils/integration';
 
 import './TopologyPage.scss';
 
 const TopologyPage: FC = () => {
   const { t } = useNetworkingTranslation();
   const [activeNamespace] = useActiveNamespace();
+  const [params, setParams] = useSearchParams();
+  const focus = topologyFocusFromURL(params);
+  const onCloseNamespace = useCallback(
+    () => setParams(clearTopologyFocus, { replace: true }),
+    [setParams],
+  );
   const nmstateAvailable = useFlag(FLAG_NMSTATE_CRDS);
-  const { loaded, resources } = useNetworkTopologyResources();
+  const { loaded, resources } = useNetworkTopologyResources(activeNamespace, focus);
 
   return (
     <>
@@ -82,7 +90,7 @@ const TopologyPage: FC = () => {
             resources={resources}
             resourcesLoaded={loaded}
           >
-            <Topology />
+            <Topology focus={focus} onCloseNamespace={onCloseNamespace} />
           </TopologyContextProvider>
         </PageSection>
       </div>

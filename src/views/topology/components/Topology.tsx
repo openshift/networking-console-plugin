@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { Card, Divider, Stack, StackItem } from '@patternfly/react-core';
 import {
   Model,
+  SELECTION_EVENT,
   SelectionEventListener,
   TopologyView,
   Visualization,
@@ -33,25 +34,42 @@ import {
   applyHideWorkloads,
   applySearchFilter,
 } from '@views/topology/utils/filterModel';
+import { findFocusNode, ResourceIdentity } from '@views/topology/utils/integration';
 import { restoreNodePositions, saveNodePositions } from '@views/topology/utils/nodePositionUtils';
 import { clearRemovedSelection, fitAfterLayout } from '@views/topology/utils/visualizationUtils';
 
 // TODO: Implement applyHideManagementPorts when the data model gains a management-port resource type.
 
-const Topology: FC = () => {
+type TopologyProps = { focus?: ResourceIdentity; onCloseNamespace: () => void };
+
+const Topology: FC<TopologyProps> = ({ focus, onCloseNamespace }) => {
   const k8sModels = useTopologyK8sModels();
   const [controller, setController] = useState<Visualization>();
   const [displayMode, setDisplayMode] = useState<TopologyDisplayMode>(TopologyDisplayMode.graph);
   const [scope, setScope] = useState<TopologyViewTypes>(TopologyViewTypes.resource);
   const [group, setGroup] = useState<TopologyGroupType>(DEFAULT_TOPOLOGY_GROUP);
-  const { displayOptions, nmstateAvailable, onSelectNode, resources, setDisplayOptions } =
-    useTopologyContext();
+  const [selectedNamespace, setSelectedNamespace] = useState<string>();
+  const {
+    activeNamespace,
+    displayOptions,
+    nmstateAvailable,
+    onSelectNode,
+    resources,
+    setDisplayOptions,
+  } = useTopologyContext();
   const { advancedFilters, filterMatchType, layout, resourceTypes, searchQuery, setLayout } =
     useTopologyFilters();
   const laidOutModelRef = useRef<Model | undefined>(undefined);
   const visibleNodeIdsRef = useRef<Set<string> | undefined>(undefined);
   const prevLayoutRef = useRef(layout);
   const prevScopeRef = useRef(scope);
+  const appliedFocus = useRef<string | undefined>(undefined);
+  const focusedNamespace =
+    focus?.kind === 'Namespace' && focus.name === activeNamespace ? activeNamespace : undefined;
+  const focusKey =
+    focus && focus.kind !== 'Namespace'
+      ? JSON.stringify([focus.kind, focus.namespace, focus.name])
+      : undefined;
 
   const layoutGraph = useCallback((visualization: Visualization): boolean => {
     if (visualization.getGraph().getNodes().length === 0) return false;
@@ -91,6 +109,7 @@ const Topology: FC = () => {
       if (!controller) return;
 
       if (selectedIds.length === 0) {
+        setSelectedNamespace(undefined);
         onSelectNode(null);
         return;
       }
@@ -99,11 +118,24 @@ const Topology: FC = () => {
       const node = controller.getNodeById(selectedId);
 
       if (node && node.getType() === 'node') {
-        onSelectNode(node);
+        const data = node.getData();
+        if (focusedNamespace && data?.resource && data?.resourceType) {
+          onCloseNamespace();
+        }
+        const namespace = data?.scope === TopologyViewTypes.namespace ? data.namespace : undefined;
+        setSelectedNamespace(namespace);
+        onSelectNode(namespace ? null : node);
       }
     },
-    [controller, onSelectNode],
+    [controller, focusedNamespace, onCloseNamespace, onSelectNode],
   );
+
+  const closeNamespaceDrawer = useCallback(() => {
+    setSelectedNamespace(undefined);
+    controller?.setState({ selectedIds: [] });
+    onSelectNode(null);
+    if (focusedNamespace) onCloseNamespace();
+  }, [controller, focusedNamespace, onCloseNamespace, onSelectNode]);
 
   useEffect(() => {
     const afterWorkloads = applyHideWorkloads(filteredTopologyModel, displayOptions.hideWorkloads);
@@ -179,6 +211,20 @@ const Topology: FC = () => {
     };
   }, [controller, handleSelection]);
 
+  useEffect(() => {
+    if (!focusKey) {
+      appliedFocus.current = undefined;
+      return;
+    }
+    if (!controller || !focus || appliedFocus.current === focusKey) return;
+    const id = findFocusNode(filteredTopologyModel, focus);
+    if (!id || !controller.getNodeById(id)) return;
+
+    appliedFocus.current = focusKey;
+    controller.setState({ selectedIds: [id] });
+    controller.fireEvent(SELECTION_EVENT, [id]);
+  }, [controller, filteredTopologyModel, focus, focusKey]);
+
   // Re-run fit after mount to ensure correct scale when container size stabilizes (e.g. navigation from create flow)
   useEffect(() => {
     if (!controller) return;
@@ -250,7 +296,10 @@ const Topology: FC = () => {
               />
               <div className="networking-topology__canvas">
                 <VisualizationProvider controller={controller}>
-                  <TopologyDrawer>
+                  <TopologyDrawer
+                    namespace={selectedNamespace ?? focusedNamespace}
+                    onCloseNamespace={closeNamespaceDrawer}
+                  >
                     <TopologyView
                       className={classNames({
                         'networking-topology--filter-active': isSearchActive,
