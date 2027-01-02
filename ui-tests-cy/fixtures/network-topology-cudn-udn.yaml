@@ -22,7 +22,7 @@ spec:
     topology: Localnet
     localnet:
       role: Secondary
-      physicalNetworkName: physnet-ocpnetui-18
+      physicalNetworkName: physnet
       ipam:
         mode: Disabled
 ---

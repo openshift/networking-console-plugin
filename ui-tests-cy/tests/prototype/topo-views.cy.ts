@@ -5,9 +5,9 @@ import {
   prototypeDescribe,
   selectPrototypeView,
   visitPrototypeTopology,
-} from '../../../views/topology';
+} from '../../views/topology';
 
-prototypeDescribe('OCPNETUI-139: Network topology additional views', () => {
+prototypeDescribe('OCPNETUI-139: Network configuration additional views', () => {
   beforeEach(() => {
     visitPrototypeTopology();
   });

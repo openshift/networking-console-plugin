@@ -1,5 +1,5 @@
 import { checkErrors } from '../../support';
-import { MINUTE, UDN_NS } from '../../utils/const/base';
+import { gatedIt, MINUTE, UDN_NS } from '../../utils/const/base';
 import {
   CUDN_LOCALNET_NAD_NAME,
   CUDN_LOCALNET_NAD_NODE_ID,
@@ -7,13 +7,13 @@ import {
   CUDN_LOCALNET_NODE_ID,
   CUDN_LOCALNET_NS,
   CUDN_NS,
-  OCPNETUI18_CUDN_NAD_NAME,
-  OCPNETUI18_CUDN_NAD_NODE_ID_A,
-  OCPNETUI18_CUDN_NAD_NODE_ID_B,
-  OCPNETUI18_CUDN_NAME,
-  OCPNETUI18_CUDN_NODE_ID,
-  OCPNETUI18_EMPTY_NS,
+  CUDN_TOPO_NAD_NAME,
+  CUDN_TOPO_NAD_NODE_ID_A,
+  CUDN_TOPO_NAD_NODE_ID_B,
+  CUDN_TOPO_NAME,
+  CUDN_TOPO_NODE_ID,
   TOPO_NS,
+  TOPOLOGY_EMPTY_NS,
   UDN_LAYER2_NAD_NODE_ID,
   UDN_LAYER2_NAME,
   UDN_LAYER2_NODE_ID,
@@ -27,6 +27,7 @@ import {
   clearTopologySearch,
   clearUserDefinedNetworks,
   clickTopologyNodeById,
+  filterTopologyByResourceType,
   searchTopology,
   visitAllNamespacesTopology,
   visitNamespacedTopology,
@@ -36,10 +37,9 @@ import {
 } from '../../views/topology';
 
 const FIXTURE = 'fixtures/network-topology-cudn-udn.yaml';
-const TEST_CUDNS = [OCPNETUI18_CUDN_NAME, CUDN_LOCALNET_NAME];
+const TEST_CUDNS = [CUDN_TOPO_NAME, CUDN_LOCALNET_NAME];
 
-// TODO(OCPNETUI-18): temporarily disabled — page fails to load in all-namespaces view; re-enable after investigation
-describe('OCPNETUI-18: Network topology CUDN and UDN nodes', () => {
+describe('Network configuration - CUDN and UDN nodes', () => {
   before(() => {
     cy.login();
     // Another suite may have left a Primary UDN in this namespace, which would
@@ -48,8 +48,8 @@ describe('OCPNETUI-18: Network topology CUDN and UDN nodes', () => {
     cy.applyFixtureFile(FIXTURE);
     waitForManagedNad(UDN_LAYER2_NAME, UDN_LAYER2_NS);
     waitForManagedNad(CUDN_LOCALNET_NAD_NAME, CUDN_LOCALNET_NS);
-    waitForManagedNad(OCPNETUI18_CUDN_NAD_NAME, CUDN_NS);
-    waitForManagedNad(OCPNETUI18_CUDN_NAD_NAME, TOPO_NS);
+    waitForManagedNad(CUDN_TOPO_NAD_NAME, CUDN_NS);
+    waitForManagedNad(CUDN_TOPO_NAD_NAME, TOPO_NS);
   });
 
   afterEach(() => {
@@ -57,7 +57,7 @@ describe('OCPNETUI-18: Network topology CUDN and UDN nodes', () => {
   });
 
   after(() => {
-    // Shared UDN_NS allows only one primary UDN; remove ours before OCPNETUI-31 runs.
+    // Shared UDN_NS allows only one primary UDN; remove ours before the NAD topology suite runs.
     cy.exec(
       `oc delete clusteruserdefinednetwork ${TEST_CUDNS.join(' ')} --ignore-not-found --wait=false`,
       {
@@ -79,13 +79,13 @@ describe('OCPNETUI-18: Network topology CUDN and UDN nodes', () => {
     });
   });
 
-  it('loads the Network Topology page in all-namespaces view', () => {
+  it('loads the Network configuration page in all-namespaces view', () => {
     visitAllNamespacesTopology();
     cy.byLegacyTestID('topology-resource-filter').should('be.visible');
   });
 
   it('renders topology when no CUDN or UDN exist in the active namespace', () => {
-    visitNamespacedTopology(OCPNETUI18_EMPTY_NS);
+    visitNamespacedTopology(TOPOLOGY_EMPTY_NS);
     waitForTopologyPageReady();
     // Only the namespaced UDN is namespace-scoped. CUDNs are cluster-scoped
     // objects that the plugin renders in every namespace view, so they are not
@@ -117,40 +117,41 @@ describe('OCPNETUI-18: Network topology CUDN and UDN nodes', () => {
 
   it('shows CUDN nodes linked to member bridge NADs', () => {
     visitAllNamespacesTopology();
-    waitForTopologyNodeById(OCPNETUI18_CUDN_NODE_ID);
-    waitForTopologyNodeById(OCPNETUI18_CUDN_NAD_NODE_ID_A);
-    waitForTopologyNodeById(OCPNETUI18_CUDN_NAD_NODE_ID_B);
-    searchTopology(OCPNETUI18_CUDN_NAME);
-    assertTopologyNodeById(OCPNETUI18_CUDN_NODE_ID);
-    assertTopologyNodeById(OCPNETUI18_CUDN_NAD_NODE_ID_A);
-    assertTopologyNodeById(OCPNETUI18_CUDN_NAD_NODE_ID_B);
-    assertTopologyEdgeBetween(OCPNETUI18_CUDN_NODE_ID, OCPNETUI18_CUDN_NAD_NODE_ID_A);
-    assertTopologyEdgeBetween(OCPNETUI18_CUDN_NODE_ID, OCPNETUI18_CUDN_NAD_NODE_ID_B);
+    waitForTopologyNodeById(CUDN_TOPO_NODE_ID);
+    waitForTopologyNodeById(CUDN_TOPO_NAD_NODE_ID_A);
+    waitForTopologyNodeById(CUDN_TOPO_NAD_NODE_ID_B);
+    searchTopology(CUDN_TOPO_NAME);
+    assertTopologyNodeById(CUDN_TOPO_NODE_ID);
+    assertTopologyNodeById(CUDN_TOPO_NAD_NODE_ID_A);
+    assertTopologyNodeById(CUDN_TOPO_NAD_NODE_ID_B);
+    assertTopologyEdgeBetween(CUDN_TOPO_NODE_ID, CUDN_TOPO_NAD_NODE_ID_A);
+    assertTopologyEdgeBetween(CUDN_TOPO_NODE_ID, CUDN_TOPO_NAD_NODE_ID_B);
     clearTopologySearch();
   });
 
-  it('filters the graph to UserDefinedNetwork and ClusterUserDefinedNetwork nodes', () => {
-    // The toolbar menu selection does not survive the popover lifecycle in the
-    // deployed plugin build; the resourceTypes query is the supported entry
-    // point and exercises the same filter model.
-    visitAllNamespacesTopology('?resourceTypes=UserDefinedNetwork');
-    waitForTopologyPageReady();
-    waitForTopologyNodeById(UDN_LAYER2_NODE_ID);
-    assertTopologyNodeById(UDN_LAYER2_NODE_ID);
-    assertTopologyNodeHiddenById(CUDN_LOCALNET_NODE_ID);
-    assertTopologyNodeHiddenById(OCPNETUI18_CUDN_NODE_ID);
+  // The deployed 5.1-rc.2 plugin crashes on ?resourceTypes= navigation (TypeError).
+  gatedIt(
+    'filters the graph to UserDefinedNetwork and ClusterUserDefinedNetwork nodes',
+    'deployed 5.1-rc.2 plugin crashes with "Cannot read properties of undefined (reading \'children\')" on ?resourceTypes= navigation',
+    () => {
+      visitAllNamespacesTopology();
+      waitForTopologyNodeById(UDN_LAYER2_NODE_ID);
+      waitForTopologyNodeById(CUDN_TOPO_NODE_ID);
+      waitForTopologyNodeById(CUDN_LOCALNET_NODE_ID);
+      filterTopologyByResourceType('UserDefinedNetwork');
+      assertTopologyNodeById(UDN_LAYER2_NODE_ID);
+      assertTopologyNodeHiddenById(CUDN_LOCALNET_NODE_ID);
+      assertTopologyNodeHiddenById(CUDN_TOPO_NODE_ID);
 
-    visitAllNamespacesTopology('?resourceTypes=ClusterUserDefinedNetwork');
-    waitForTopologyPageReady();
-    waitForTopologyNodeById(OCPNETUI18_CUDN_NODE_ID);
-    assertTopologyNodeById(OCPNETUI18_CUDN_NODE_ID);
-    assertTopologyNodeById(CUDN_LOCALNET_NODE_ID);
-    assertTopologyNodeHiddenById(UDN_LAYER2_NODE_ID);
-  });
+      filterTopologyByResourceType('ClusterUserDefinedNetwork');
+      waitForTopologyNodeById(CUDN_TOPO_NODE_ID);
+      assertTopologyNodeById(CUDN_TOPO_NODE_ID);
+      assertTopologyNodeById(CUDN_LOCALNET_NODE_ID);
+      assertTopologyNodeHiddenById(UDN_LAYER2_NODE_ID);
+    },
+  );
 
-  // The deployed plugin build does not apply pf-m-selected to the graph nodes,
-  // so canvas selection cannot be asserted until this branch is deployed.
-  it.skip('selects a UDN node when clicked on the canvas', () => {
+  it('selects a UDN node when clicked on the canvas', () => {
     visitAllNamespacesTopology();
     waitForTopologyNodeById(UDN_LAYER2_NODE_ID);
     searchTopology(UDN_LAYER2_NAME);
@@ -158,11 +159,11 @@ describe('OCPNETUI-18: Network topology CUDN and UDN nodes', () => {
     assertTopologyNodeSelectedById(UDN_LAYER2_NODE_ID);
   });
 
-  it.skip('selects a CUDN node when clicked on the canvas', () => {
+  it('selects a CUDN node when clicked on the canvas', () => {
     visitAllNamespacesTopology();
-    waitForTopologyNodeById(OCPNETUI18_CUDN_NODE_ID);
-    searchTopology(OCPNETUI18_CUDN_NAME);
-    clickTopologyNodeById(OCPNETUI18_CUDN_NODE_ID);
-    assertTopologyNodeSelectedById(OCPNETUI18_CUDN_NODE_ID);
+    waitForTopologyNodeById(CUDN_TOPO_NODE_ID);
+    searchTopology(CUDN_TOPO_NAME);
+    clickTopologyNodeById(CUDN_TOPO_NODE_ID);
+    assertTopologyNodeSelectedById(CUDN_TOPO_NODE_ID);
   });
 });

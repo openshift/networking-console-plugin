@@ -5,7 +5,9 @@ export type NadData = {
   macSpoof?: boolean;
   mtu?: string;
   name?: string;
+  physical?: string;
   portIsolation?: boolean;
+  resourceName?: string;
   subnet?: string;
   type?: string;
   vlan?: string;

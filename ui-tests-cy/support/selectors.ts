@@ -2,7 +2,7 @@ import Loggable = Cypress.Loggable;
 import Timeoutable = Cypress.Timeoutable;
 import Withinable = Cypress.Withinable;
 import Shadow = Cypress.Shadow;
-import { MINUTE, SECOND } from '../utils/const/base';
+import { MINUTE } from '../utils/const/base';
 
 export {};
 declare global {
@@ -46,16 +46,40 @@ Cypress.Commands.add('byTestActionID', (selector: string) =>
 );
 
 Cypress.Commands.add('clickNavLink', (path: [string, string?]) => {
-  cy.byTestID('nav', { timeout: MINUTE })
-    .contains(path[0], { timeout: SECOND * 10 })
-    .should(($el) => {
-      if ($el.attr('aria-expanded') == 'false') {
-        $el.click();
-      }
-    });
-  if (path.length > 1) {
-    cy.get('#page-sidebar').contains(path[1]).click();
+  cy.get('#page-sidebar').should('be.visible');
+  if (path.length === 1) {
+    cy.get('#page-sidebar').contains('a[data-test="nav"]', path[0]).click();
+    return;
   }
+  // Console renders nav sections collapsed, and a section's open state is local
+  // component state that resets while plugin-provided nav extensions stream in.
+  // Re-expand the owning section whenever the item is hidden instead of
+  // clicking the section once up front and waiting out the timeout.
+  // Retry until the plugin-contributed link is rendered, then fail with the
+  // sidebar inventory: on a cluster whose console does not serve the plugin the
+  // alternative is a bare 60s timeout per page with nothing to triage.
+  cy.get('#page-sidebar').should(($sidebar) => {
+    const labels = $sidebar
+      .find('a[data-test="nav"]')
+      .toArray()
+      .map((element) => (element.textContent ?? '').trim());
+    expect(labels, `sidebar nav links (looking for "${path[1]}")`).to.include(path[1]);
+  });
+  cy.get('#page-sidebar')
+    .contains('a[data-test="nav"]', path[1], { timeout: 30000 })
+    .should(($link) => {
+      if (Cypress.dom.isVisible($link[0])) return;
+      // The nav item is a plain `li` inside the section's `li[data-test="nav"]`;
+      // the section toggle is that list item's button.
+      const $toggle = $link
+        .closest('li[data-test="nav"]')
+        .children('button[aria-expanded="false"]');
+      if ($toggle.length) $toggle[0].click();
+      // Fail so the assertion retries: the section needs a tick to open and may
+      // collapse again when the nav re-renders.
+      expect($link[0], 'nav link visible').to.be.visible;
+    })
+    .click();
 });
 
 Cypress.Commands.add('byButtonText', (selector: string) => cy.contains('button', `${selector}`));

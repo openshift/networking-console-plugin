@@ -118,3 +118,9 @@ When reviewing changes in this repo:
 - [ ] New views follow the `actions/details/form/list/manifest.ts` structure
 - [ ] Feature-gated views use the appropriate flag from `src/utils/flags/consts.ts`
 - [ ] Console SDK hooks used for K8s resource operations (not direct API calls)
+
+## Commit Policy
+
+When working with tests amend the branch head commit with new work instead of adding a new commit — one commit per change set — unless the
+user explicitly asks for a separate commit. When amending, update the message so it describes the whole change set,
+listing its changes in the order they were made.

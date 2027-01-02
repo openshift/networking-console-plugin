@@ -1,5 +1,5 @@
 import { checkErrors } from '../../support';
-import { MINUTE, NAD_NS, UDN_NS } from '../../utils/const/base';
+import { gatedIt, MINUTE, NAD_NS, UDN_NS } from '../../utils/const/base';
 import {
   CUDN_NAD_NAME,
   CUDN_NAD_NODE_ID,
@@ -25,6 +25,7 @@ import {
   clearTopologySearch,
   clearUserDefinedNetworks,
   clickTopologyNodeById,
+  filterTopologyByResourceType,
   searchTopology,
   visitAllNamespacesTopology,
   visitNamespacedTopology,
@@ -35,8 +36,7 @@ import {
 
 const FIXTURE = 'fixtures/network-topology-nads.yaml';
 
-// TODO(OCPNETUI-31): temporarily disabled — page fails to load; re-enable after investigation
-describe('OCPNETUI-31: Network topology NAD nodes', () => {
+describe('Network configuration - NAD nodes', () => {
   before(() => {
     cy.login();
     // Another suite may have left a Primary UDN in this namespace, which would
@@ -85,22 +85,25 @@ describe('OCPNETUI-31: Network topology NAD nodes', () => {
     assertTopologyNodeById(NAD_SRIOV_NODE_ID);
   });
 
-  it('filters the graph to NetworkAttachmentDefinition nodes', () => {
-    visitAllNamespacesTopology();
-    waitForTopologyNodeById(UDN_NODE_ID);
-    waitForTopologyNodeById(CUDN_NODE_ID);
-    waitForTopologyNodeById(NAD_CNV_BRIDGE_NODE_ID);
+  // The deployed 5.1-rc.2 plugin crashes on ?resourceTypes= navigation (TypeError).
+  gatedIt(
+    'filters the graph to NetworkAttachmentDefinition nodes',
+    'deployed 5.1-rc.2 plugin crashes with "Cannot read properties of undefined (reading \'children\')" on ?resourceTypes= navigation',
+    () => {
+      visitAllNamespacesTopology();
+      waitForTopologyNodeById(UDN_NODE_ID);
+      waitForTopologyNodeById(CUDN_NODE_ID);
+      waitForTopologyNodeById(NAD_CNV_BRIDGE_NODE_ID);
 
-    visitAllNamespacesTopology('?resourceTypes=NetworkAttachmentDefinition');
-    waitForTopologyPageReady();
-    waitForTopologyNodeById(NAD_CNV_BRIDGE_NODE_ID);
-    assertTopologyNodeById(NAD_CNV_BRIDGE_NODE_ID);
-    assertTopologyNodeById(NAD_OVN_NODE_ID);
-    assertTopologyNodeById(NAD_SRIOV_NODE_ID);
-    assertTopologyNodeById(UDN_NAD_NODE_ID);
-    assertTopologyNodeHiddenById(UDN_NODE_ID);
-    assertTopologyNodeHiddenById(CUDN_NODE_ID);
-  });
+      filterTopologyByResourceType('NetworkAttachmentDefinition');
+      assertTopologyNodeById(NAD_CNV_BRIDGE_NODE_ID);
+      assertTopologyNodeById(NAD_OVN_NODE_ID);
+      assertTopologyNodeById(NAD_SRIOV_NODE_ID);
+      assertTopologyNodeById(UDN_NAD_NODE_ID);
+      assertTopologyNodeHiddenById(UDN_NODE_ID);
+      assertTopologyNodeHiddenById(CUDN_NODE_ID);
+    },
+  );
 
   it('shows edges between a UDN and its matching NAD', () => {
     visitAllNamespacesTopology();
@@ -124,25 +127,31 @@ describe('OCPNETUI-31: Network topology NAD nodes', () => {
     clearTopologySearch();
   });
 
-  // The deployed plugin build does not apply pf-m-selected to the graph nodes,
-  // so canvas selection cannot be asserted until this branch is deployed.
-  it.skip('selects a NAD node when clicked on the canvas', () => {
+  it('selects a NAD node when clicked on the canvas', () => {
     visitAllNamespacesTopology();
     waitForTopologyNodeById(NAD_CNV_BRIDGE_NODE_ID);
     searchTopology(NAD_CNV_BRIDGE);
     clickTopologyNodeById(NAD_CNV_BRIDGE_NODE_ID);
     assertTopologyNodeSelectedById(NAD_CNV_BRIDGE_NODE_ID);
+    clearTopologySearch();
   });
 
-  it('can filter to a single NAD type via the resource filter', () => {
-    // The toolbar menu selection does not survive the popover lifecycle in the
-    // deployed plugin build; the resourceTypes query is the supported entry
-    // point and exercises the same filter model.
-    visitAllNamespacesTopology('?resourceTypes=NetworkAttachmentDefinition');
-    waitForTopologyPageReady();
-    waitForTopologyNodeById(NAD_OVN_NODE_ID);
-    assertTopologyNodeById(NAD_OVN_NODE_ID);
-    assertTopologyNodeById(NAD_SRIOV_NODE_ID);
-    assertTopologyNodeHiddenById(UDN_NODE_ID);
-  });
+  // The deployed 5.1-rc.2 plugin crashes on ?resourceTypes= navigation (TypeError).
+  gatedIt(
+    'can filter to a single NAD type via the resource filter',
+    'deployed 5.1-rc.2 plugin crashes with "Cannot read properties of undefined (reading \'children\')" on ?resourceTypes= navigation',
+    () => {
+      // The previous canvas-click test opens the node drawer, which removes the
+      // toolbar; revisit to reset the page state.
+      visitAllNamespacesTopology();
+      waitForTopologyNodeById(NAD_CNV_BRIDGE_NODE_ID);
+      waitForTopologyNodeById(UDN_NODE_ID);
+      waitForTopologyNodeById(CUDN_NODE_ID);
+      filterTopologyByResourceType('NetworkAttachmentDefinition');
+      waitForTopologyNodeById(NAD_OVN_NODE_ID);
+      assertTopologyNodeById(NAD_OVN_NODE_ID);
+      assertTopologyNodeById(NAD_SRIOV_NODE_ID);
+      assertTopologyNodeHiddenById(UDN_NODE_ID);
+    },
+  );
 });

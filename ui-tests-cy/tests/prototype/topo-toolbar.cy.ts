@@ -8,9 +8,9 @@ import {
   prototypeSearchInput,
   prototypeWorkerNames,
   visitPrototypeTopology,
-} from '../../../views/topology';
+} from '../../views/topology';
 
-prototypeDescribe('OCPNETUI-137: Network topology toolbar', () => {
+prototypeDescribe('OCPNETUI-137: Network configuration toolbar', () => {
   beforeEach(() => {
     visitPrototypeTopology();
   });

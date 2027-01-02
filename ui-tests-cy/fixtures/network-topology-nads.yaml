@@ -68,7 +68,7 @@ metadata:
 spec:
   namespaceSelector:
     matchLabels:
-      e2e.networking-console-plugin/cudn-31: member
+      e2e.networking-console-plugin/cudn-topo: member
   network:
     topology: Layer2
     layer2:
